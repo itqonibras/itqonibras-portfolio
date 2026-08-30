@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import type { ReactNode } from "react";
+import { CustomCursor } from "@/components/ui/custom-cursor";
 import "./globals.css";
 
 const switzer = localFont({
@@ -28,7 +29,10 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="id" className={switzer.variable}>
-      <body className="bg-base font-sans text-primary">{children}</body>
+      <body className="bg-base font-sans text-primary">
+        {children}
+        <CustomCursor />
+      </body>
     </html>
   );
 }

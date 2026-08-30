@@ -38,12 +38,13 @@ export function HomeSection() {
             Software Engineer, Fullstack Developer
           </p>
 
-          <ArrowDownRightIcon
-            size={30}
-            weight="regular"
-            className="self-end"
-            aria-hidden="true"
-          />
+          <span className="-m-2 self-end p-2" data-cursor-target="">
+            <ArrowDownRightIcon
+              size={30}
+              weight="regular"
+              aria-hidden="true"
+            />
+          </span>
         </div>
       </div>
     </section>

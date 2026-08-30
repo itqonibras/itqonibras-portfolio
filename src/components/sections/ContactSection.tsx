@@ -19,8 +19,9 @@ export function ContactSection() {
           Placeholder untuk ajakan berkolaborasi dan detail kontak utama.
         </p>
         <a
-          className="mt-8 inline-block text-[clamp(1.4rem,4vw,2.5rem)] tracking-[-0.04em] underline-offset-4"
+          className="-m-2 mt-8 inline-block p-2 text-[clamp(1.4rem,4vw,2.5rem)] tracking-[-0.04em] underline-offset-4"
           href="mailto:hello@example.com"
+          data-cursor-target=""
         >
           hello@example.com
         </a>
