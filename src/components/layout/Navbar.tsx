@@ -6,15 +6,24 @@ const navigationItems = [
 
 export function Navbar() {
   return (
-    <header className="site-header">
-      <nav className="nav-wrap" aria-label="Navigasi utama">
-        <a className="brand" href="#home">
+    <header className="fixed inset-x-0 top-0 z-10 border-b border-primary/10 bg-base/90 backdrop-blur-md">
+      <nav
+        className="mx-auto flex min-h-[4.5rem] w-[calc(100%-3rem)] max-w-6xl items-center justify-between max-[700px]:w-[calc(100%-2rem)]"
+        aria-label="Navigasi utama"
+      >
+        <a
+          className="text-[0.9rem] font-bold uppercase tracking-[0.08em] no-underline"
+          href="#home"
+        >
           Itqon Ibras
         </a>
-        <ul className="nav-links">
+        <ul className="m-0 flex list-none gap-6 p-0 max-[700px]:gap-[0.85rem]">
           {navigationItems.map((item) => (
             <li key={item.href}>
-              <a className="nav-link" href={item.href}>
+              <a
+                className="text-[0.9rem] text-secondary no-underline transition-colors duration-150 hover:text-primary focus-visible:text-primary max-[700px]:text-[0.8rem]"
+                href={item.href}
+              >
                 {item.label}
               </a>
             </li>
