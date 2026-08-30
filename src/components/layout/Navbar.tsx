@@ -6,7 +6,7 @@ const navigationItems = [
 
 export function Navbar() {
   return (
-    <header className="fixed inset-x-0 top-0 z-10 border-b border-primary/10 bg-base/90 backdrop-blur-md">
+    <header className="fixed inset-x-0 top-0 z-10 bg-transparent">
       <nav
         className="mx-auto flex min-h-[4.5rem] w-[calc(100%-3rem)] max-w-6xl items-center justify-between max-[700px]:w-[calc(100%-2rem)]"
         aria-label="Navigasi utama"
