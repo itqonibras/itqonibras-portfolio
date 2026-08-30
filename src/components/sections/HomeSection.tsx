@@ -34,21 +34,34 @@ export function HomeSection() {
         </figure>
 
         {/* Copy */}
-        <div className="absolute left-[72%] top-[42%] z-2 flex w-[28%] flex-col items-start">
-          <h1
-            id="home-title"
-            className="m-0 text-[26px] font-bold leading-tight tracking-[-0.02em]"
-          >
-            Nibras Itqon Ihsani
-          </h1>
+        <div
+          className="absolute left-[72%] top-[42%] z-2 w-[28%]"
+          data-cursor-copy=""
+        >
+          <span
+            aria-hidden="true"
+            className="absolute -inset-6 z-0"
+          />
+          <div className="relative z-1 flex w-full flex-col items-start">
+            <h1
+              id="home-title"
+              className="m-0 text-[26px] font-bold leading-tight tracking-[-0.02em]"
+            >
+              Nibras Itqon Ihsani
+            </h1>
 
-          <p className="m-0 mt-2 whitespace-nowrap text-[22px] leading-tight tracking-[-0.02em] text-secondary">
-            <AnimatedRole />
-          </p>
+            <p className="m-0 mt-2 whitespace-nowrap text-[22px] leading-tight tracking-[-0.02em] text-secondary">
+              <AnimatedRole />
+            </p>
 
-          <span className="-m-2 mt-5 p-2" data-cursor-target="">
-            <ArrowDownRightIcon size={30} weight="regular" aria-hidden="true" />
-          </span>
+            <span className="-m-2 mt-5 p-2" data-cursor-target="">
+              <ArrowDownRightIcon
+                size={30}
+                weight="regular"
+                aria-hidden="true"
+              />
+            </span>
+          </div>
         </div>
       </div>
     </section>
