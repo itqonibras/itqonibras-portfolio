@@ -3,6 +3,8 @@
 import { ArrowDownRightIcon } from "@phosphor-icons/react";
 import Image from "next/image";
 
+import { AnimatedRole } from "@/components/ui/AnimatedRole";
+
 export function HomeSection() {
   return (
     <section
@@ -41,7 +43,7 @@ export function HomeSection() {
           </h1>
 
           <p className="m-0 mt-2 whitespace-nowrap text-[22px] leading-tight tracking-[-0.02em] text-secondary">
-            Software Engineer, Fullstack Developer
+            <AnimatedRole />
           </p>
 
           <span className="-m-2 mt-5 p-2" data-cursor-target="">
