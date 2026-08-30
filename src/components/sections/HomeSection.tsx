@@ -10,6 +10,12 @@ export function HomeSection() {
       className="relative flex min-h-screen items-end justify-center overflow-hidden bg-hero px-6 pt-28 text-primary"
       aria-labelledby="home-title"
     >
+      {/* Left metadata — anchored to viewport */}
+      <div className="absolute bottom-6 left-6 z-2 flex flex-col gap-1 text-[18px] font-medium leading-tight text-secondary">
+        <span>Based in Indonesia</span>
+        <span>Available for selected work</span>
+      </div>
+
       {/* Landscape composition canvas */}
       <div className="relative aspect-video h-[calc(100vh-7rem)] max-h-[calc((100vw-3rem)*9/16)]">
         {/* Portrait */}
@@ -26,7 +32,7 @@ export function HomeSection() {
         </figure>
 
         {/* Copy */}
-        <div className="absolute left-[72%] top-[42%] z-2 flex w-[28%] flex-col items-start gap-2">
+        <div className="absolute left-[72%] top-[42%] z-2 flex w-[28%] flex-col items-start">
           <h1
             id="home-title"
             className="m-0 text-[26px] font-bold leading-tight tracking-[-0.02em]"
@@ -34,16 +40,12 @@ export function HomeSection() {
             Nibras Itqon Ihsani
           </h1>
 
-          <p className="m-0 whitespace-nowrap text-[22px] leading-tight tracking-[-0.02em] text-secondary">
+          <p className="m-0 mt-2 whitespace-nowrap text-[22px] leading-tight tracking-[-0.02em] text-secondary">
             Software Engineer, Fullstack Developer
           </p>
 
-          <span className="-m-2 self-end p-2" data-cursor-target="">
-            <ArrowDownRightIcon
-              size={30}
-              weight="regular"
-              aria-hidden="true"
-            />
+          <span className="-m-2 mt-5 p-2" data-cursor-target="">
+            <ArrowDownRightIcon size={30} weight="regular" aria-hidden="true" />
           </span>
         </div>
       </div>
