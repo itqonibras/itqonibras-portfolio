@@ -1,0 +1,52 @@
+"use client";
+
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import Lenis from "lenis";
+import { useLayoutEffect } from "react";
+
+export function SmoothScroll() {
+  useLayoutEffect(() => {
+    const prefersReducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    const hasCoarsePointer = window.matchMedia("(pointer: coarse)").matches;
+
+    if (prefersReducedMotion || hasCoarsePointer) {
+      return;
+    }
+
+    gsap.registerPlugin(ScrollTrigger);
+
+    const lenis = new Lenis({
+      autoRaf: false,
+      anchors: true,
+      lerp: 0.1,
+      respectReducedMotion: true,
+      smoothWheel: true,
+      stopInertiaOnNavigate: true,
+      syncTouch: false,
+    });
+
+    const updateScrollTrigger = () => {
+      ScrollTrigger.update();
+    };
+    const updateLenis = (time: number) => {
+      lenis.raf(time * 1000);
+    };
+
+    lenis.on("scroll", updateScrollTrigger);
+    gsap.ticker.add(updateLenis);
+    gsap.ticker.lagSmoothing(0);
+    ScrollTrigger.refresh();
+
+    return () => {
+      lenis.off("scroll", updateScrollTrigger);
+      gsap.ticker.remove(updateLenis);
+      lenis.destroy();
+      gsap.ticker.lagSmoothing(500, 33);
+    };
+  }, []);
+
+  return null;
+}
