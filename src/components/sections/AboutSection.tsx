@@ -62,6 +62,7 @@ export function AboutSection() {
     <section
       ref={sectionRef}
       id="about"
+      data-navbar-bg="#e6ded4"
       className="flex min-h-screen items-center scroll-mt-20 bg-surface px-6 py-16 max-[700px]:px-4"
       aria-labelledby="about-title"
     >

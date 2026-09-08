@@ -5,6 +5,7 @@ export function WorkSection() {
   return (
     <section
       id="work"
+      data-navbar-bg="#f3efe8"
       className="flex min-h-screen items-center scroll-mt-20 bg-base px-6 pb-16 pt-28 max-[700px]:px-4"
       aria-labelledby="work-title"
     >

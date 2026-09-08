@@ -2,6 +2,7 @@ export function ContactSection() {
   return (
     <section
       id="contact"
+      data-navbar-bg="#e6ded4"
       className="flex min-h-screen items-center scroll-mt-20 bg-surface px-6 pb-16 pt-28 max-[700px]:px-4"
       aria-labelledby="contact-title"
     >

@@ -9,6 +9,7 @@ export function HomeSection() {
   return (
     <section
       id="home"
+      data-navbar-bg="#c8bfb4"
       className="relative flex min-h-screen items-end justify-center overflow-hidden bg-hero px-6 pt-28 text-primary"
       aria-labelledby="home-title"
     >
