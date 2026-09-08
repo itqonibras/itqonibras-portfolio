@@ -42,13 +42,13 @@ export function AboutSection() {
       entrance
         .fromTo(
           heading,
-          { y: 88, opacity: 0 },
-          { y: 0, opacity: 1, duration: 0.72, ease: "none" },
+          { x: -104, opacity: 0 },
+          { x: 0, opacity: 1, duration: 0.72, ease: "none" },
         )
         .fromTo(
           paragraph,
-          { y: 64, opacity: 0 },
-          { y: 0, opacity: 1, duration: 0.68, ease: "none" },
+          { x: -80, opacity: 0 },
+          { x: 0, opacity: 1, duration: 0.68, ease: "none" },
           0.16,
         );
     }, section);
