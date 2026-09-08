@@ -1,3 +1,8 @@
+"use client";
+
+import { HomeIdentity } from "@/components/ui/HomeIdentity";
+import { NavItem } from "@/components/ui/NavItem";
+
 const navigationItems = [
   { label: "About", href: "#about" },
   { label: "Work", href: "#work" },
@@ -8,25 +13,22 @@ export function Navbar() {
   return (
     <header className="fixed inset-x-0 top-0 z-10 bg-transparent">
       <nav
-        className="mx-auto flex min-h-18 w-[calc(100%-3rem)] max-w-6xl items-center justify-between max-[700px]:w-[calc(100%-2rem)]"
+        className="flex min-h-18 w-full items-center justify-between px-6"
         aria-label="Navigasi utama"
       >
-        <a
-          className="text-[0.9rem] font-bold uppercase tracking-[0.08em] no-underline"
-          href="#home"
-        >
-          Itqon Ibras
-        </a>
+        <NavItem href="#home" ariaLabel="Home">
+          {(isHovered) => <HomeIdentity isHovered={isHovered} />}
+        </NavItem>
         <ul className="m-0 flex list-none gap-6 p-0 max-[700px]:gap-[0.85rem]">
           {navigationItems.map((item) => (
             <li key={item.href}>
-              <a
-                className="-m-2 p-2 text-[0.9rem] text-secondary no-underline transition-colors duration-150 hover:text-primary focus-visible:text-primary max-[700px]:text-[0.8rem]"
+              <NavItem
                 href={item.href}
-                data-cursor-target=""
+                showDot
+                cursorTarget
               >
                 {item.label}
-              </a>
+              </NavItem>
             </li>
           ))}
         </ul>

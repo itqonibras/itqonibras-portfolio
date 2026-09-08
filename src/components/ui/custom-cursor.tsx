@@ -58,6 +58,8 @@ export function CustomCursor() {
   const surfaceRef = useRef<HTMLDivElement>(null);
   const compactContentRef = useRef<HTMLSpanElement>(null);
   const expandedContentRef = useRef<HTMLSpanElement>(null);
+  const expandedHeadingRef = useRef<HTMLSpanElement>(null);
+  const expandedBodyRef = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
     const dot = dotRef.current;
@@ -65,8 +67,18 @@ export function CustomCursor() {
     const surface = surfaceRef.current;
     const compactContent = compactContentRef.current;
     const expandedContent = expandedContentRef.current;
+    const expandedHeading = expandedHeadingRef.current;
+    const expandedBody = expandedBodyRef.current;
 
-    if (!dot || !follower || !surface || !compactContent || !expandedContent) {
+    if (
+      !dot ||
+      !follower ||
+      !surface ||
+      !compactContent ||
+      !expandedContent ||
+      !expandedHeading ||
+      !expandedBody
+    ) {
       return;
     }
 
@@ -114,7 +126,8 @@ export function CustomCursor() {
       opacity: 0,
       scale: 0.96,
     });
-    gsap.set([compactContent, expandedContent], { opacity: 0 });
+    gsap.set(compactContent, { opacity: 0 });
+    gsap.set([expandedHeading, expandedBody], { opacity: 0, y: 6 });
 
     const dotX = gsap.quickTo(dot, "x", {
       duration: 0.14,
@@ -254,7 +267,8 @@ export function CustomCursor() {
         return;
       }
 
-      const wasHidden = surfaceMode === "hidden";
+      const previousMode = surfaceMode;
+      const wasHidden = previousMode === "hidden";
       surfaceMode = nextMode;
       surfaceTransition?.kill();
 
@@ -264,7 +278,18 @@ export function CustomCursor() {
         surfaceTransition = gsap
           .timeline()
           .to(
-            [compactContent, expandedContent],
+            [expandedHeading, expandedBody],
+            {
+              opacity: 0,
+              y: 6,
+              duration: 0.14,
+              ease: "power2.out",
+              overwrite: "auto",
+            },
+            0,
+          )
+          .to(
+            compactContent,
             {
               opacity: 0,
               duration: 0.12,
@@ -309,10 +334,16 @@ export function CustomCursor() {
           opacity: 0,
           scale: SURFACE_POP_IN_START_SCALE,
         });
+        gsap.set([expandedHeading, expandedBody], { opacity: 0, y: 6 });
         setSurfacePositionImmediately(nextMode);
       }
 
       const geometry = getSurfaceGeometry(nextMode);
+      const geometryStart =
+        nextMode === "compact" && previousMode === "expanded" ? 0.14 : 0;
+      const geometryDuration = wasHidden
+        ? SURFACE_POP_IN_GROW_DURATION
+        : SURFACE_MORPH_DURATION;
       const timeline = gsap.timeline();
 
       timeline.to(
@@ -334,7 +365,7 @@ export function CustomCursor() {
           overwrite: "auto",
           onUpdate: updateSurfacePosition,
         },
-        0,
+        geometryStart,
       );
 
       if (wasHidden) {
@@ -347,14 +378,18 @@ export function CustomCursor() {
             overwrite: "auto",
             onUpdate: updateSurfacePosition,
           },
-          SURFACE_POP_IN_GROW_DURATION,
+          geometryStart + SURFACE_POP_IN_GROW_DURATION,
         );
       }
 
-      if (nextMode === "compact") {
+      if (nextMode === "expanded") {
+        const expandedRevealStart =
+          geometryStart + geometryDuration +
+          (wasHidden ? SURFACE_POP_IN_SETTLE_DURATION : 0);
+
         timeline
           .to(
-            expandedContent,
+            compactContent,
             {
               opacity: 0,
               duration: 0.16,
@@ -364,37 +399,54 @@ export function CustomCursor() {
             0,
           )
           .to(
-            compactContent,
+            expandedHeading,
             {
               opacity: 1,
-              duration: 0.24,
+              y: 0,
+              duration: 0.25,
               ease: "power2.out",
               overwrite: "auto",
             },
-            wasHidden ? 0.16 : 0.1,
+            expandedRevealStart,
+          )
+          .to(
+            expandedBody,
+            {
+              opacity: 1,
+              y: 0,
+              duration: 0.3,
+              ease: "power2.out",
+              overwrite: "auto",
+            },
+            expandedRevealStart + 0.1,
           );
       } else {
-        timeline
-          .to(
-            compactContent,
+        const compactRevealStart = wasHidden ? 0.16 : geometryStart + 0.2;
+
+        if (previousMode === "expanded") {
+          timeline.to(
+            [expandedHeading, expandedBody],
             {
               opacity: 0,
-              duration: 0.16,
+              y: 6,
+              duration: 0.14,
               ease: "power2.out",
               overwrite: "auto",
             },
             0,
-          )
-          .to(
-            expandedContent,
-            {
-              opacity: 1,
-              duration: 0.24,
-              ease: "power2.out",
-              overwrite: "auto",
-            },
-            wasHidden ? 0.18 : 0.2,
           );
+        }
+
+        timeline.to(
+          compactContent,
+          {
+            opacity: 1,
+            duration: 0.24,
+            ease: "power2.out",
+            overwrite: "auto",
+          },
+          compactRevealStart,
+        );
       }
 
       surfaceTransition = timeline;
@@ -578,8 +630,16 @@ export function CustomCursor() {
             ref={expandedContentRef}
             className="absolute inset-0 flex flex-col items-start justify-center gap-3 text-left text-[18px] font-medium leading-[1.08] tracking-[0.02em]"
           >
-            <span className="font-semibold text-primary">HOW I WORK</span>
-            <span className="text-secondary">
+            <span
+              ref={expandedHeadingRef}
+              className="opacity-0 font-semibold text-primary"
+            >
+              HOW I WORK
+            </span>
+            <span
+              ref={expandedBodyRef}
+              className="opacity-0 text-secondary"
+            >
               I BUILD SOFTWARE WITH A FOCUS ON CLARITY, CRAFT, AND EXPERIENCE.
             </span>
           </span>
