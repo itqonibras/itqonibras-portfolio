@@ -1,3 +1,8 @@
+import { CursorCta } from "@/components/ui/CursorCta";
+import { RotatingWord } from "@/components/ui/RotatingWord";
+import { contactDetails, contactHeadingWords } from "@/data/contact";
+import { socialLinks } from "@/data/social";
+
 export function ContactSection() {
   return (
     <section
@@ -7,25 +12,39 @@ export function ContactSection() {
       aria-labelledby="contact-title"
     >
       <div className="mx-auto w-full max-w-3xl">
-        <p className="mb-4 text-xs font-bold uppercase tracking-[0.14em] text-secondary">
-          03 / Contact
-        </p>
         <h2
           id="contact-title"
           className="m-0 max-w-[38rem] text-[clamp(2.25rem,6vw,4.75rem)] leading-[0.98] tracking-[-0.06em]"
         >
-          Let&apos;s make something meaningful.
+          <span className="sr-only">
+            Let&apos;s make something meaningful
+          </span>
+          <span aria-hidden="true">Let&apos;s make something </span>
+          <RotatingWord words={contactHeadingWords} />
         </h2>
-        <p className="m-0 mt-6 max-w-[34rem] text-[1.1rem] leading-[1.7] text-secondary">
-          Placeholder untuk ajakan berkolaborasi dan detail kontak utama.
-        </p>
-        <a
-          className="-m-2 mt-8 inline-block p-2 text-[clamp(1.4rem,4vw,2.5rem)] tracking-[-0.04em] underline-offset-4"
-          href="mailto:hello@example.com"
-          data-cursor-target=""
-        >
-          hello@example.com
-        </a>
+        <div className="mt-16 grid grid-cols-3 items-center gap-4">
+          <CursorCta
+            href={`mailto:${contactDetails.email}`}
+            label={contactDetails.email}
+            showIcon={false}
+            className="justify-self-start"
+          />
+          <CursorCta
+            href={socialLinks.linkedin}
+            label="linkedin.com/in/itqonibras"
+            target="_blank"
+            rel="noopener noreferrer"
+            showIcon={false}
+            className="justify-self-center"
+          />
+          <CursorCta
+            href={contactDetails.resume}
+            label="Download Resume"
+            download
+            showIcon={false}
+            className="justify-self-end"
+          />
+        </div>
       </div>
     </section>
   );
