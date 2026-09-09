@@ -12,6 +12,8 @@ const navigationItems = [
   { label: "Contact", href: "#contact" },
 ];
 
+const FIRST_SECTION_TRANSITION_THRESHOLD = 64;
+
 export function Navbar() {
   const headerRef = useRef<HTMLElement>(null);
   const backgroundLayerRef = useRef<HTMLDivElement>(null);
@@ -36,13 +38,7 @@ export function Navbar() {
 
     const getSectionColor = (section: HTMLElement) =>
       section.dataset.navbarBg ?? "transparent";
-    const homeColor = getSectionColor(sections[0]);
     const clampProgress = gsap.utils.clamp(0, 1);
-    const getTransparentColor = (color: string) => {
-      const [red, green, blue] = gsap.utils.splitColor(color);
-
-      return `rgba(${red}, ${green}, ${blue}, 0)`;
-    };
     const interpolateColor = (
       from: string,
       to: string,
@@ -53,9 +49,14 @@ export function Navbar() {
     const setBackgroundColor = (color: string) => {
       backgroundLayer.style.backgroundColor = color;
     };
-    const getInitialColor = () => {
+    const setBackgroundOpacity = (opacity: number) => {
+      backgroundLayer.style.opacity = `${clampProgress(opacity)}`;
+    };
+    const firstContentColor =
+      sections[1] ? getSectionColor(sections[1]) : "transparent";
+    const getInitialState = () => {
       if (window.scrollY <= 1) {
-        return "transparent";
+        return { color: firstContentColor, opacity: 0 };
       }
 
       const navbarHeight = getNavbarHeight();
@@ -65,56 +66,71 @@ export function Navbar() {
 
         if (sectionTop <= navbarHeight) {
           if (index === 0) {
-            return homeColor;
+            return { color: firstContentColor, opacity: 0 };
           }
 
-          return interpolateColor(
-            getSectionColor(sections[index - 1]),
-            getSectionColor(sections[index]),
-            (navbarHeight - sectionTop) / navbarHeight,
-          );
+          if (index === 1) {
+            return {
+              color: firstContentColor,
+              opacity:
+                (-FIRST_SECTION_TRANSITION_THRESHOLD - sectionTop) /
+                navbarHeight,
+            };
+          }
+
+          return {
+            color: interpolateColor(
+              getSectionColor(sections[index - 1]),
+              getSectionColor(sections[index]),
+              (navbarHeight - sectionTop) / navbarHeight,
+            ),
+            opacity: 1,
+          };
         }
       }
 
-      return homeColor;
+      return { color: firstContentColor, opacity: 0 };
     };
 
-    setBackgroundColor("transparent");
-    setBackgroundColor(getInitialColor());
+    const initialState = getInitialState();
+    gsap.set(backgroundLayer, {
+      backgroundColor: initialState.color,
+      opacity: initialState.opacity,
+    });
 
     const context = gsap.context(() => {
-      ScrollTrigger.create({
-        trigger: sections[0],
-        start: "top top",
-        end: () => `top -${getNavbarHeight()}px`,
-        scrub: true,
-        invalidateOnRefresh: true,
-        onUpdate: (self) => {
-          setBackgroundColor(
-            interpolateColor(
-              getTransparentColor(homeColor),
-              homeColor,
-              self.progress,
-            ),
-          );
-        },
-      });
-
       sections.slice(1).forEach((section, index) => {
         const sectionIndex = index + 1;
-        const previousColor = getSectionColor(sections[sectionIndex - 1]);
+        const previousColor =
+          sectionIndex === 1
+            ? "transparent"
+            : getSectionColor(sections[sectionIndex - 1]);
         const currentColor = getSectionColor(section);
+        const isFirstSectionTransition = sectionIndex === 1;
 
         ScrollTrigger.create({
           trigger: section,
-          start: () => `top ${getNavbarHeight()}px`,
-          end: "top top",
+          start: () =>
+            isFirstSectionTransition
+              ? `top -${FIRST_SECTION_TRANSITION_THRESHOLD}px`
+              : `top ${getNavbarHeight()}px`,
+          end: () =>
+            isFirstSectionTransition
+              ? `top -${FIRST_SECTION_TRANSITION_THRESHOLD + getNavbarHeight()}px`
+              : "top top",
           scrub: true,
           invalidateOnRefresh: true,
           onUpdate: (self) => {
+            if (isFirstSectionTransition) {
+              setBackgroundColor(currentColor);
+              setBackgroundOpacity(self.progress);
+              return;
+            }
+
             setBackgroundColor(
               interpolateColor(previousColor, currentColor, self.progress),
             );
+            setBackgroundOpacity(1);
           },
         });
       });
@@ -125,6 +141,7 @@ export function Navbar() {
     return () => {
       context.revert();
       setBackgroundColor("transparent");
+      setBackgroundOpacity(0);
     };
   }, []);
 
@@ -137,7 +154,7 @@ export function Navbar() {
         ref={backgroundLayerRef}
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 z-0"
-        style={{ backgroundColor: "transparent" }}
+        style={{ backgroundColor: "transparent", opacity: 0 }}
       />
       <nav
         className="relative z-1 flex min-h-18 w-full items-center justify-between px-6"

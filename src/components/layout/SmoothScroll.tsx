@@ -28,20 +28,28 @@ export function SmoothScroll() {
       syncTouch: false,
     });
 
-    const updateScrollTrigger = () => {
+    const handleLenisScroll = (instance: Lenis) => {
       ScrollTrigger.update();
+      window.dispatchEvent(
+        new CustomEvent("portfolio:lenis-scroll", {
+          detail: {
+            direction: instance.direction,
+            velocity: instance.velocity,
+          },
+        }),
+      );
     };
     const updateLenis = (time: number) => {
       lenis.raf(time * 1000);
     };
 
-    lenis.on("scroll", updateScrollTrigger);
+    lenis.on("scroll", handleLenisScroll);
     gsap.ticker.add(updateLenis);
     gsap.ticker.lagSmoothing(0);
     ScrollTrigger.refresh();
 
     return () => {
-      lenis.off("scroll", updateScrollTrigger);
+      lenis.off("scroll", handleLenisScroll);
       gsap.ticker.remove(updateLenis);
       lenis.destroy();
       gsap.ticker.lagSmoothing(500, 33);
