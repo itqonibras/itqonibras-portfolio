@@ -1,6 +1,8 @@
 "use client";
 
 import { selectedProjects } from "@/data/projects";
+import { socialLinks } from "@/data/social";
+import { ArrowSquareOutIcon } from "@phosphor-icons/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import {
@@ -15,6 +17,8 @@ export function WorkSection() {
   const headingMotionRef = useRef<HTMLDivElement>(null);
   const projectInteractionRef = useRef<HTMLDivElement>(null);
   const projectContentRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const githubCtaRef = useRef<HTMLAnchorElement>(null);
+  const githubCtaContentRef = useRef<HTMLSpanElement>(null);
   const [activeProject, setActiveProject] = useState<number | null>(null);
 
   useLayoutEffect(() => {
@@ -35,9 +39,9 @@ export function WorkSection() {
     const context = gsap.context(() => {
       gsap.fromTo(
         headingMotion,
-        { x: 104, opacity: 0 },
+        { y: 96, opacity: 0 },
         {
-          x: 0,
+          y: 0,
           opacity: 1,
           duration: 0.72,
           ease: "none",
@@ -91,6 +95,80 @@ export function WorkSection() {
     return () => gsap.killTweensOf(contents);
   }, [activeProject]);
 
+  useLayoutEffect(() => {
+    const cta = githubCtaRef.current;
+    const content = githubCtaContentRef.current;
+
+    if (!cta || !content) {
+      return;
+    }
+
+    const canHover = window.matchMedia(
+      "(hover: hover) and (pointer: fine)",
+    ).matches;
+
+    if (!canHover) {
+      return;
+    }
+
+    const moveX = gsap.quickTo(content, "x", {
+      duration: 0.18,
+      ease: "power3.out",
+    });
+    const moveY = gsap.quickTo(content, "y", {
+      duration: 0.18,
+      ease: "power3.out",
+    });
+
+    const updateMovement = (event: PointerEvent) => {
+      const bounds = cta.getBoundingClientRect();
+      const relativeX =
+        (event.clientX - (bounds.left + bounds.width / 2)) / bounds.width;
+      const relativeY =
+        (event.clientY - (bounds.top + bounds.height / 2)) / bounds.height;
+
+      moveX(gsap.utils.clamp(-3, 3, relativeX * 6));
+      moveY(gsap.utils.clamp(-3, 3, relativeY * 6));
+    };
+
+    const handlePointerEnter = (event: PointerEvent) => {
+      updateMovement(event);
+      gsap.to(content, {
+        scale: 1.04,
+        duration: 0.42,
+        ease: "power3.out",
+        overwrite: "auto",
+      });
+    };
+
+    const handlePointerMove = (event: PointerEvent) => {
+      updateMovement(event);
+    };
+
+    const handlePointerLeave = () => {
+      moveX(0);
+      moveY(0);
+      gsap.to(content, {
+        scale: 1,
+        duration: 0.42,
+        ease: "power3.out",
+        overwrite: "auto",
+      });
+    };
+
+    cta.addEventListener("pointerenter", handlePointerEnter);
+    cta.addEventListener("pointermove", handlePointerMove);
+    cta.addEventListener("pointerleave", handlePointerLeave);
+
+    return () => {
+      cta.removeEventListener("pointerenter", handlePointerEnter);
+      cta.removeEventListener("pointermove", handlePointerMove);
+      cta.removeEventListener("pointerleave", handlePointerLeave);
+      gsap.killTweensOf(content);
+      gsap.set(content, { clearProps: "transform" });
+    };
+  }, []);
+
   const handleProjectPointerMove = (
     event: ReactPointerEvent<HTMLDivElement>,
   ) => {
@@ -125,7 +203,7 @@ export function WorkSection() {
       ref={sectionRef}
       id="work"
       data-navbar-bg="#f3efe8"
-      className="flex min-h-screen items-center bg-base px-6 pb-16 pt-28 max-[700px]:px-4"
+      className="relative flex min-h-screen items-center bg-base px-6 pb-16 pt-28 max-[700px]:px-4"
       aria-labelledby="work-title"
     >
       <div className="w-full">
@@ -134,11 +212,11 @@ export function WorkSection() {
         >
           <div
             ref={headingMotionRef}
-            className="mx-auto w-full max-w-3xl origin-right text-right will-change-transform"
+            className="mx-auto w-full max-w-3xl origin-center text-center will-change-transform"
           >
             <h2
               id="work-title"
-              className="ml-auto m-0 max-w-[38rem] text-right text-[clamp(2.25rem,6vw,4.75rem)] leading-[0.98] tracking-[-0.06em]"
+              className="mx-auto m-0 max-w-[38rem] text-center text-[clamp(2.25rem,6vw,4.75rem)] leading-[0.98] tracking-[-0.06em]"
             >
               Selected projects.
             </h2>
@@ -209,6 +287,23 @@ export function WorkSection() {
           </div>
         </div>
       </div>
+      <a
+        ref={githubCtaRef}
+        href={socialLinks.github}
+        target="_blank"
+        rel="noreferrer noopener"
+        data-cursor-target
+        className="absolute bottom-16 left-1/2 inline-flex -translate-x-1/2 items-center px-4 py-2 text-base text-primary no-underline"
+        aria-label="More on GitHub"
+      >
+        <span
+          ref={githubCtaContentRef}
+          className="inline-flex items-center gap-2 will-change-transform"
+        >
+          <span>More on GitHub</span>
+          <ArrowSquareOutIcon aria-hidden="true" size={20} weight="regular" />
+        </span>
+      </a>
     </section>
   );
 }
