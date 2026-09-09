@@ -13,6 +13,7 @@ type NavItemProps = {
   children: NavItemContent;
   showDot?: boolean;
   cursorTarget?: boolean;
+  cursorExpand?: boolean;
   ariaLabel?: string;
 };
 
@@ -21,6 +22,7 @@ export function NavItem({
   children,
   showDot = false,
   cursorTarget = false,
+  cursorExpand = false,
   ariaLabel,
 }: NavItemProps) {
   const linkRef = useRef<HTMLAnchorElement>(null);
@@ -132,6 +134,7 @@ export function NavItem({
       href={href}
       aria-label={ariaLabel}
       data-cursor-target={cursorTarget ? "" : undefined}
+      data-cursor-expand={cursorExpand ? "" : undefined}
     >
       <span
         ref={contentRef}

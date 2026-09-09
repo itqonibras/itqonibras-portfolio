@@ -6,8 +6,10 @@ import gsap from "gsap";
 import { useEffect, useRef } from "react";
 
 const DEFAULT_FOLLOWER_SIZE = 40;
+const EXPANDED_FOLLOWER_SIZE = 48;
 const DEFAULT_FOLLOWER_RADIUS = "50%";
-const SURFACE_OFFSET = 16;
+const SURFACE_OFFSET_X = 0;
+const SURFACE_OFFSET_Y = 0;
 const SURFACE_COMPACT_WIDTH = 144;
 const SURFACE_COMPACT_HEIGHT = 48;
 const SURFACE_EXPANDED_WIDTH = 260;
@@ -25,6 +27,7 @@ const SURFACE_POP_IN_SETTLE_DURATION = 0.16;
 const SURFACE_MORPH_DURATION = 0.68;
 
 type SurfaceMode = "hidden" | "compact" | "expanded";
+type FollowerTargetMode = "expand" | "morph";
 type SurfaceGeometry = {
   width: number;
   height: number;
@@ -48,12 +51,17 @@ function getCursorTarget(value: EventTarget | null): Element | null {
   return getClosestElement(value, "[data-cursor-target]");
 }
 
+function getCursorExpand(value: EventTarget | null): Element | null {
+  return getClosestElement(value, "[data-cursor-expand]");
+}
+
 function getCursorCopy(value: EventTarget | null): Element | null {
   return getClosestElement(value, "[data-cursor-copy]");
 }
 
 export function CustomCursor() {
   const dotRef = useRef<HTMLDivElement>(null);
+  const followerGroupRef = useRef<HTMLDivElement>(null);
   const followerRef = useRef<HTMLDivElement>(null);
   const surfaceRef = useRef<HTMLDivElement>(null);
   const compactContentRef = useRef<HTMLSpanElement>(null);
@@ -63,6 +71,7 @@ export function CustomCursor() {
 
   useEffect(() => {
     const dot = dotRef.current;
+    const followerGroup = followerGroupRef.current;
     const follower = followerRef.current;
     const surface = surfaceRef.current;
     const compactContent = compactContentRef.current;
@@ -72,6 +81,7 @@ export function CustomCursor() {
 
     if (
       !dot ||
+      !followerGroup ||
       !follower ||
       !surface ||
       !compactContent ||
@@ -95,7 +105,9 @@ export function CustomCursor() {
 
     let pointerX = -DEFAULT_FOLLOWER_SIZE;
     let pointerY = -DEFAULT_FOLLOWER_SIZE;
+    let hasPointerPosition = false;
     let activeTarget: Element | null = null;
+    let activeTargetMode: FollowerTargetMode | null = null;
     let activeCopy: Element | null = null;
     let activeCopyTarget: Element | null = null;
     let surfaceMode: SurfaceMode = "hidden";
@@ -103,12 +115,21 @@ export function CustomCursor() {
     let layoutFrame: number | null = null;
     let surfaceTransition: gsap.core.Timeline | null = null;
 
-    gsap.set([dot, follower], {
+    gsap.set(dot, {
+      xPercent: -50,
+      yPercent: -50,
+      opacity: 0,
+    });
+    gsap.set(follower, { opacity: 0 });
+    gsap.set(followerGroup, {
       x: pointerX,
       y: pointerY,
       xPercent: -50,
       yPercent: -50,
-      opacity: 0,
+    });
+    gsap.set(follower, {
+      xPercent: -50,
+      yPercent: -50,
     });
     gsap.set(follower, {
       width: DEFAULT_FOLLOWER_SIZE,
@@ -116,8 +137,8 @@ export function CustomCursor() {
       borderRadius: DEFAULT_FOLLOWER_RADIUS,
     });
     gsap.set(surface, {
-      x: -SURFACE_COMPACT_WIDTH - SURFACE_OFFSET,
-      y: -SURFACE_COMPACT_HEIGHT - SURFACE_OFFSET,
+      x: -SURFACE_COMPACT_WIDTH - SURFACE_OFFSET_X,
+      y: -SURFACE_COMPACT_HEIGHT - SURFACE_OFFSET_Y,
       xPercent: 0,
       yPercent: 0,
       width: SURFACE_COMPACT_WIDTH,
@@ -137,20 +158,12 @@ export function CustomCursor() {
       duration: 0.14,
       ease: "power3.out",
     });
-    const followerX = gsap.quickTo(follower, "x", {
+    const followerX = gsap.quickTo(followerGroup, "x", {
       duration: 0.42,
       ease: "power3.out",
     });
-    const followerY = gsap.quickTo(follower, "y", {
+    const followerY = gsap.quickTo(followerGroup, "y", {
       duration: 0.42,
-      ease: "power3.out",
-    });
-    const surfaceX = gsap.quickTo(surface, "x", {
-      duration: 0.16,
-      ease: "power3.out",
-    });
-    const surfaceY = gsap.quickTo(surface, "y", {
-      duration: 0.16,
       ease: "power3.out",
     });
 
@@ -174,18 +187,26 @@ export function CustomCursor() {
           };
 
     const getSurfacePosition = (surfaceWidth: number, surfaceHeight: number) => {
+      const followerWidth =
+        Number(gsap.getProperty(follower, "width")) || DEFAULT_FOLLOWER_SIZE;
+      const followerHeight =
+        Number(gsap.getProperty(follower, "height")) || DEFAULT_FOLLOWER_SIZE;
+      const followerX = Number(gsap.getProperty(followerGroup, "x")) || 0;
+      const followerY = Number(gsap.getProperty(followerGroup, "y")) || 0;
+      const rightPosition = followerWidth / 2 + SURFACE_OFFSET_X;
+      const bottomPosition = followerHeight / 2 + SURFACE_OFFSET_Y;
       const shouldFlipHorizontal =
-        pointerX + SURFACE_OFFSET + surfaceWidth > window.innerWidth;
+        followerX + rightPosition + surfaceWidth > window.innerWidth;
       const shouldFlipVertical =
-        pointerY + SURFACE_OFFSET + surfaceHeight > window.innerHeight;
+        followerY + bottomPosition + surfaceHeight > window.innerHeight;
 
       return {
         x: shouldFlipHorizontal
-          ? pointerX - surfaceWidth - SURFACE_OFFSET
-          : pointerX + SURFACE_OFFSET,
+          ? -followerWidth / 2 - surfaceWidth - SURFACE_OFFSET_X
+          : rightPosition,
         y: shouldFlipVertical
-          ? pointerY - surfaceHeight - SURFACE_OFFSET
-          : pointerY + SURFACE_OFFSET,
+          ? -followerHeight / 2 - surfaceHeight - SURFACE_OFFSET_Y
+          : bottomPosition,
       };
     };
 
@@ -209,8 +230,10 @@ export function CustomCursor() {
       const surfaceHeight = surface.offsetHeight || SURFACE_COMPACT_HEIGHT;
       const position = getSurfacePosition(surfaceWidth, surfaceHeight);
 
-      surfaceX(position.x);
-      surfaceY(position.y);
+      gsap.set(surface, {
+        x: position.x,
+        y: position.y,
+      });
     };
 
     const showCursor = () => {
@@ -256,6 +279,17 @@ export function CustomCursor() {
         width: bounds.width,
         height: bounds.height,
         borderRadius,
+        duration: 0.36,
+        ease: "power3.out",
+        overwrite: "auto",
+      });
+    };
+
+    const expandFollowerShape = () => {
+      gsap.to(follower, {
+        width: EXPANDED_FOLLOWER_SIZE,
+        height: EXPANDED_FOLLOWER_SIZE,
+        borderRadius: DEFAULT_FOLLOWER_RADIUS,
         duration: 0.36,
         ease: "power3.out",
         overwrite: "auto",
@@ -465,15 +499,23 @@ export function CustomCursor() {
       setSurfaceMode(copyTarget ? "expanded" : copy ? "compact" : "hidden");
     };
 
-    const setActiveTarget = (target: Element | null) => {
-      if (target === activeTarget) {
+    const setActiveTarget = (
+      target: Element | null,
+      targetMode: FollowerTargetMode | null,
+    ) => {
+      if (target === activeTarget && targetMode === activeTargetMode) {
         return;
       }
 
       activeTarget = target;
+      activeTargetMode = targetMode;
 
       if (target) {
-        morphFollowerShape(target);
+        if (targetMode === "expand") {
+          expandFollowerShape();
+        } else {
+          morphFollowerShape(target);
+        }
         gsap.to(dot, {
           opacity: 0,
           duration: 0.16,
@@ -495,10 +537,14 @@ export function CustomCursor() {
 
     const syncHoverState = (value: EventTarget | null) => {
       const target = getCursorTarget(value);
+      const expandTarget = getCursorExpand(value);
       const copy = getCursorCopy(value);
       const copyTarget = copy && target && copy.contains(target) ? target : null;
 
-      setActiveTarget(target);
+      setActiveTarget(
+        target ?? expandTarget,
+        target ? "morph" : expandTarget ? "expand" : null,
+      );
       setActiveCopy(copy, copyTarget);
     };
 
@@ -513,7 +559,11 @@ export function CustomCursor() {
       layoutFrame = window.requestAnimationFrame(() => {
         layoutFrame = null;
         if (activeTarget) {
-          morphFollowerShape(activeTarget);
+          if (activeTargetMode === "expand") {
+            expandFollowerShape();
+          } else {
+            morphFollowerShape(activeTarget);
+          }
         }
         updateSurfacePosition();
       });
@@ -521,7 +571,8 @@ export function CustomCursor() {
 
     const hideCursor = () => {
       isVisible = false;
-      setActiveTarget(null);
+      hasPointerPosition = false;
+      setActiveTarget(null, null);
       setActiveCopy(null, null);
       gsap.to([dot, follower], {
         opacity: 0,
@@ -532,6 +583,18 @@ export function CustomCursor() {
       resetFollowerShape();
     };
 
+    const setInitialPointerPosition = () => {
+      if (hasPointerPosition) {
+        return;
+      }
+
+      hasPointerPosition = true;
+      gsap.set([dot, followerGroup], {
+        x: pointerX,
+        y: pointerY,
+      });
+    };
+
     const handlePointerMove = (event: PointerEvent) => {
       if (event.pointerType !== "mouse" && event.pointerType !== "pen") {
         return;
@@ -539,6 +602,7 @@ export function CustomCursor() {
 
       pointerX = event.clientX;
       pointerY = event.clientY;
+      setInitialPointerPosition();
       showCursor();
       dotX(pointerX);
       dotY(pointerY);
@@ -555,6 +619,7 @@ export function CustomCursor() {
 
       pointerX = event.clientX;
       pointerY = event.clientY;
+      setInitialPointerPosition();
       syncHoverState(event.target);
       updateSurfacePosition();
     };
@@ -592,6 +657,7 @@ export function CustomCursor() {
 
       surfaceTransition?.kill();
       gsap.killTweensOf(dot);
+      gsap.killTweensOf(followerGroup);
       gsap.killTweensOf(follower);
       gsap.killTweensOf(surface);
       gsap.killTweensOf(compactContent);
@@ -607,44 +673,48 @@ export function CustomCursor() {
         className="pointer-events-none fixed left-0 top-0 z-10001 h-1.5 w-1.5 rounded-full bg-accent opacity-0"
       />
       <div
-        ref={followerRef}
+        ref={followerGroupRef}
         aria-hidden="true"
-        className="pointer-events-none fixed left-0 top-0 z-10000 h-10 w-10 rounded-full border border-white mix-blend-difference opacity-0"
-      />
-      <Card
-        ref={surfaceRef}
-        aria-hidden="true"
-        variant="default"
-        className="pointer-events-none fixed left-0 top-0 z-10002 origin-center overflow-hidden bg-white p-0 font-sans text-foreground opacity-0 shadow-none"
+        className="pointer-events-none fixed left-0 top-0 z-10002"
       >
-        <Card.Content className="relative block h-full min-h-0 w-full p-0">
-          <span
-            ref={compactContentRef}
-            className="absolute inset-0 flex items-center justify-center gap-1 whitespace-nowrap text-[18px] font-medium leading-none tracking-[-0.02em]"
-          >
-            Hover &quot;
-            <ArrowDownRightIcon size={15} weight="regular" aria-hidden="true" />
-            &quot;
-          </span>
-          <span
-            ref={expandedContentRef}
-            className="absolute inset-0 flex flex-col items-start justify-center gap-3 text-left text-[18px] font-medium leading-[1.08] tracking-[0.02em]"
-          >
+        <div
+          ref={followerRef}
+          className="pointer-events-none absolute left-0 top-0 h-10 w-10 rounded-full border border-primary mix-blend-difference opacity-0"
+        />
+        <Card
+          ref={surfaceRef}
+          variant="default"
+          className="pointer-events-none absolute left-0 top-0 origin-center overflow-hidden bg-white p-0 font-sans text-foreground opacity-0 shadow-none"
+        >
+          <Card.Content className="relative block h-full min-h-0 w-full p-0">
             <span
-              ref={expandedHeadingRef}
-              className="opacity-0 font-semibold text-primary"
+              ref={compactContentRef}
+              className="absolute inset-0 flex items-center justify-center gap-1 whitespace-nowrap text-[18px] font-medium leading-none tracking-[-0.02em]"
             >
-              HOW I WORK
+              Hover &quot;
+              <ArrowDownRightIcon size={15} weight="regular" aria-hidden="true" />
+              &quot;
             </span>
             <span
-              ref={expandedBodyRef}
-              className="opacity-0 text-secondary"
+              ref={expandedContentRef}
+              className="absolute inset-0 flex flex-col items-start justify-center gap-3 text-left text-[18px] font-medium leading-[1.08] tracking-[0.02em]"
             >
-              I BUILD SOFTWARE WITH A FOCUS ON CLARITY, CRAFT, AND EXPERIENCE.
+              <span
+                ref={expandedHeadingRef}
+                className="opacity-0 font-semibold text-primary"
+              >
+                HOW I WORK
+              </span>
+              <span
+                ref={expandedBodyRef}
+                className="opacity-0 text-secondary"
+              >
+                I BUILD SOFTWARE WITH A FOCUS ON CLARITY, CRAFT, AND EXPERIENCE.
+              </span>
             </span>
-          </span>
-        </Card.Content>
-      </Card>
+          </Card.Content>
+        </Card>
+      </div>
     </>
   );
 }
