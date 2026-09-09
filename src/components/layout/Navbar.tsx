@@ -2,6 +2,7 @@
 
 import { HomeIdentity } from "@/components/ui/HomeIdentity";
 import { NavItem } from "@/components/ui/NavItem";
+import { getLenisInstance } from "@/lib/lenis";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useLayoutEffect, useRef } from "react";
@@ -26,6 +27,57 @@ export function Navbar() {
       return;
     }
 
+    const handleNavigationClick = (event: MouseEvent) => {
+      if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      ) {
+        return;
+      }
+
+      if (!(event.target instanceof Element)) {
+        return;
+      }
+
+      const link = event.target.closest<HTMLAnchorElement>(
+        "a[href^='#']",
+      );
+
+      if (!link || !header.contains(link)) {
+        return;
+      }
+
+      const hash = link.hash;
+      const target = hash ? document.getElementById(hash.slice(1)) : null;
+
+      if (!target) {
+        return;
+      }
+
+      event.preventDefault();
+      window.history.pushState(window.history.state, "", hash);
+
+      const lenis = getLenisInstance();
+
+      if (lenis) {
+        lenis.scrollTo(target, {
+          offset: 0,
+        });
+        return;
+      }
+
+      const targetTop = target.getBoundingClientRect().top + window.scrollY;
+
+      window.scrollTo({
+        top: Math.max(0, targetTop),
+        behavior: "smooth",
+      });
+    };
+
     const sections = Array.from(
       document.querySelectorAll<HTMLElement>("[data-navbar-bg]"),
     );
@@ -33,6 +85,8 @@ export function Navbar() {
     if (sections.length === 0) {
       return;
     }
+
+    header.addEventListener("click", handleNavigationClick);
 
     gsap.registerPlugin(ScrollTrigger);
 
@@ -139,6 +193,7 @@ export function Navbar() {
     }, header);
 
     return () => {
+      header.removeEventListener("click", handleNavigationClick);
       context.revert();
       setBackgroundColor("transparent");
       setBackgroundOpacity(0);

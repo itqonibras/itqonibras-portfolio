@@ -3,6 +3,7 @@
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
+import { setLenisInstance } from "@/lib/lenis";
 import { useLayoutEffect } from "react";
 
 export function SmoothScroll() {
@@ -27,6 +28,7 @@ export function SmoothScroll() {
       stopInertiaOnNavigate: true,
       syncTouch: false,
     });
+    setLenisInstance(lenis);
 
     const handleLenisScroll = (instance: Lenis) => {
       ScrollTrigger.update();
@@ -52,6 +54,7 @@ export function SmoothScroll() {
       lenis.off("scroll", handleLenisScroll);
       gsap.ticker.remove(updateLenis);
       lenis.destroy();
+      setLenisInstance(null);
       gsap.ticker.lagSmoothing(500, 33);
     };
   }, []);

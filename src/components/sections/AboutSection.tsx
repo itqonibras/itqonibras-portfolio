@@ -6,15 +6,31 @@ import { useLayoutEffect, useRef } from "react";
 
 export function AboutSection() {
   const sectionRef = useRef<HTMLElement>(null);
-  const headingRef = useRef<HTMLHeadingElement>(null);
-  const paragraphRef = useRef<HTMLParagraphElement>(null);
+  const headingZoneRef = useRef<HTMLDivElement>(null);
+  const headingMotionRef = useRef<HTMLDivElement>(null);
+  const headingHoverRef = useRef<HTMLDivElement>(null);
+  const paragraphZoneRef = useRef<HTMLDivElement>(null);
+  const paragraphMotionRef = useRef<HTMLDivElement>(null);
+  const paragraphHoverRef = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
     const section = sectionRef.current;
-    const heading = headingRef.current;
-    const paragraph = paragraphRef.current;
+    const headingZone = headingZoneRef.current;
+    const headingMotion = headingMotionRef.current;
+    const headingHover = headingHoverRef.current;
+    const paragraphZone = paragraphZoneRef.current;
+    const paragraphMotion = paragraphMotionRef.current;
+    const paragraphHover = paragraphHoverRef.current;
 
-    if (!section || !heading || !paragraph) {
+    if (
+      !section ||
+      !headingZone ||
+      !headingMotion ||
+      !headingHover ||
+      !paragraphZone ||
+      !paragraphMotion ||
+      !paragraphHover
+    ) {
       return;
     }
 
@@ -23,7 +39,9 @@ export function AboutSection() {
     ).matches;
 
     if (prefersReducedMotion) {
-      gsap.set([heading, paragraph], { clearProps: "transform,opacity" });
+      gsap.set([headingMotion, paragraphMotion, headingHover, paragraphHover], {
+        clearProps: "transform,opacity",
+      });
       return;
     }
 
@@ -33,27 +51,81 @@ export function AboutSection() {
       const entrance = gsap.timeline({
         scrollTrigger: {
           trigger: section,
-          start: "top 80%",
-          end: "top 20%",
+          start: "top bottom",
+          end: "top top",
           scrub: 0.55,
         },
       });
 
       entrance
         .fromTo(
-          heading,
+          headingMotion,
           { x: -104, opacity: 0 },
           { x: 0, opacity: 1, duration: 0.72, ease: "none" },
         )
         .fromTo(
-          paragraph,
+          paragraphMotion,
           { x: -80, opacity: 0 },
           { x: 0, opacity: 1, duration: 0.68, ease: "none" },
           0.16,
         );
     }, section);
 
+    const hasFinePointer = window.matchMedia("(pointer: fine)").matches;
+
+    if (!hasFinePointer) {
+      return () => {
+        context.revert();
+      };
+    }
+
+    const handleHeadingEnter = () => {
+      gsap.to(headingHover, {
+        scale: 1.025,
+        duration: 0.3,
+        ease: "power3.out",
+        overwrite: true,
+      });
+    };
+    const handleHeadingLeave = () => {
+      gsap.to(headingHover, {
+        scale: 1,
+        duration: 0.32,
+        ease: "power3.out",
+        overwrite: true,
+      });
+    };
+    const handleParagraphEnter = () => {
+      gsap.to(paragraphHover, {
+        scale: 1.035,
+        duration: 0.3,
+        ease: "power3.out",
+        overwrite: true,
+      });
+    };
+    const handleParagraphLeave = () => {
+      gsap.to(paragraphHover, {
+        scale: 1,
+        duration: 0.32,
+        ease: "power3.out",
+        overwrite: true,
+      });
+    };
+
+    gsap.set([headingHover, paragraphHover], {
+      transformOrigin: "left center",
+    });
+    headingZone.addEventListener("pointerenter", handleHeadingEnter);
+    headingZone.addEventListener("pointerleave", handleHeadingLeave);
+    paragraphZone.addEventListener("pointerenter", handleParagraphEnter);
+    paragraphZone.addEventListener("pointerleave", handleParagraphLeave);
+
     return () => {
+      headingZone.removeEventListener("pointerenter", handleHeadingEnter);
+      headingZone.removeEventListener("pointerleave", handleHeadingLeave);
+      paragraphZone.removeEventListener("pointerenter", handleParagraphEnter);
+      paragraphZone.removeEventListener("pointerleave", handleParagraphLeave);
+      gsap.killTweensOf([headingHover, paragraphHover]);
       context.revert();
     };
   }, []);
@@ -63,23 +135,37 @@ export function AboutSection() {
       ref={sectionRef}
       id="about"
       data-navbar-bg="#e6ded4"
-      className="flex min-h-screen items-center scroll-mt-20 bg-surface px-6 py-16 max-[700px]:px-4"
+      className="flex min-h-screen items-center bg-surface px-6 py-16 max-[700px]:px-4"
       aria-labelledby="about-title"
     >
-      <div className="mx-auto w-full max-w-3xl">
-        <h2
-          ref={headingRef}
-          id="about-title"
-          className="m-0 max-w-[38rem] text-[clamp(2.25rem,6vw,4.75rem)] leading-[0.98] tracking-[-0.06em]"
+      <div className="w-full">
+        <div
+          ref={headingZoneRef}
+          className="relative -mx-6 w-[calc(100%+3rem)] max-[700px]:-mx-4 max-[700px]:w-[calc(100%+2rem)]"
         >
-          A little about the person behind the work.
-        </h2>
-        <p
-          ref={paragraphRef}
-          className="m-0 mt-6 max-w-[34rem] text-[1.1rem] leading-[1.7] text-secondary"
+          <div ref={headingMotionRef} className="mx-auto w-full max-w-3xl">
+            <div ref={headingHoverRef} className="origin-left will-change-transform">
+              <h2
+                id="about-title"
+                className="m-0 max-w-[38rem] text-[clamp(2.25rem,6vw,4.75rem)] leading-[0.98] tracking-[-0.06em]"
+              >
+                A little about the person behind the work.
+              </h2>
+            </div>
+          </div>
+        </div>
+        <div
+          ref={paragraphZoneRef}
+          className="relative -mx-6 mt-6 w-[calc(100%+3rem)] max-[700px]:-mx-4 max-[700px]:w-[calc(100%+2rem)]"
         >
-          I’m a software engineer focused on building thoughtful digital products. I work across the stack and care about the details that make software clear, useful, and enjoyable to use.
-        </p>
+          <div ref={paragraphMotionRef} className="mx-auto w-full max-w-3xl">
+            <div ref={paragraphHoverRef} className="origin-left will-change-transform">
+              <p className="m-0 max-w-[34rem] text-[1.1rem] leading-[1.7] text-secondary">
+                I’m a software engineer focused on building thoughtful digital products. I work across the stack and care about the details that make software clear, useful, and enjoyable to use.
+              </p>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
   );
