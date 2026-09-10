@@ -13,3 +13,14 @@
   --color-accent: #a89c90;
   --color-dark: #20242b;
 }
+
+html,
+body {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+  display: none;
+}

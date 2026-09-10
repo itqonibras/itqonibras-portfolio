@@ -124,8 +124,15 @@ export function HomeIdentity({ isHovered }: HomeIdentityProps) {
   return (
     <span
       aria-hidden="true"
-      className="inline-flex items-baseline whitespace-nowrap"
+      className="relative inline-flex items-baseline whitespace-nowrap"
     >
+      <span
+        data-cursor-target-measure=""
+        aria-hidden="true"
+        className="pointer-events-none absolute left-0 top-0 invisible whitespace-nowrap"
+      >
+        ©nibras itqon ihsani
+      </span>
       <span className="shrink-0">©</span>
       <span
         ref={viewportRef}

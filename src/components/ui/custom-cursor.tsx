@@ -6,8 +6,9 @@ import gsap from "gsap";
 import { useEffect, useRef } from "react";
 
 const DEFAULT_FOLLOWER_SIZE = 40;
-const EXPANDED_FOLLOWER_SIZE = 48;
-const DEFAULT_FOLLOWER_RADIUS = "50%";
+const DEFAULT_FOLLOWER_RADIUS = DEFAULT_FOLLOWER_SIZE / 2;
+const FOLLOWER_SHAPE_DURATION = 0.55;
+const FOLLOWER_SHAPE_EASE = "power3.inOut";
 const SURFACE_OFFSET_X = 0;
 const SURFACE_OFFSET_Y = 0;
 const SURFACE_COMPACT_WIDTH = 144;
@@ -27,13 +28,17 @@ const SURFACE_POP_IN_SETTLE_DURATION = 0.16;
 const SURFACE_MORPH_DURATION = 0.68;
 
 type SurfaceMode = "hidden" | "compact" | "expanded";
-type FollowerTargetMode = "expand" | "morph";
 type SurfaceGeometry = {
   width: number;
   height: number;
   borderRadius: number;
   paddingInline: number;
   paddingBlock: number;
+};
+type FollowerGeometry = {
+  width: number;
+  height: number;
+  borderRadius: number;
 };
 
 function getClosestElement(
@@ -49,10 +54,6 @@ function getClosestElement(
 
 function getCursorTarget(value: EventTarget | null): Element | null {
   return getClosestElement(value, "[data-cursor-target]");
-}
-
-function getCursorExpand(value: EventTarget | null): Element | null {
-  return getClosestElement(value, "[data-cursor-expand]");
 }
 
 function getCursorCopy(value: EventTarget | null): Element | null {
@@ -107,13 +108,17 @@ export function CustomCursor() {
     let pointerY = -DEFAULT_FOLLOWER_SIZE;
     let hasPointerPosition = false;
     let activeTarget: Element | null = null;
-    let activeTargetMode: FollowerTargetMode | null = null;
     let activeCopy: Element | null = null;
     let activeCopyTarget: Element | null = null;
     let surfaceMode: SurfaceMode = "hidden";
     let isVisible = false;
     let layoutFrame: number | null = null;
     let surfaceTransition: gsap.core.Timeline | null = null;
+    let followerTargetGeometry: FollowerGeometry = {
+      width: DEFAULT_FOLLOWER_SIZE,
+      height: DEFAULT_FOLLOWER_SIZE,
+      borderRadius: DEFAULT_FOLLOWER_RADIUS,
+    };
 
     gsap.set(dot, {
       xPercent: -50,
@@ -134,7 +139,7 @@ export function CustomCursor() {
     gsap.set(follower, {
       width: DEFAULT_FOLLOWER_SIZE,
       height: DEFAULT_FOLLOWER_SIZE,
-      borderRadius: DEFAULT_FOLLOWER_RADIUS,
+      borderRadius: `${DEFAULT_FOLLOWER_RADIUS}px`,
     });
     gsap.set(surface, {
       x: -SURFACE_COMPACT_WIDTH - SURFACE_OFFSET_X,
@@ -166,6 +171,39 @@ export function CustomCursor() {
       duration: 0.42,
       ease: "power3.out",
     });
+
+    const followerMorphProgress = { value: 0 };
+    const applyFollowerMorph = () => {
+      const progress = followerMorphProgress.value;
+
+      gsap.set(follower, {
+        width: gsap.utils.interpolate(
+          DEFAULT_FOLLOWER_SIZE,
+          followerTargetGeometry.width,
+          progress,
+        ),
+        height: gsap.utils.interpolate(
+          DEFAULT_FOLLOWER_SIZE,
+          followerTargetGeometry.height,
+          progress,
+        ),
+        borderRadius: `${gsap.utils.interpolate(
+          DEFAULT_FOLLOWER_RADIUS,
+          followerTargetGeometry.borderRadius,
+          progress,
+        )}px`,
+      });
+    };
+    const followerMorph = gsap
+      .timeline({
+        paused: true,
+        onUpdate: applyFollowerMorph,
+      })
+      .to(followerMorphProgress, {
+        value: 1,
+        duration: FOLLOWER_SHAPE_DURATION,
+        ease: FOLLOWER_SHAPE_EASE,
+      });
 
     const getSurfaceGeometry = (
       mode: Exclude<SurfaceMode, "hidden">,
@@ -260,40 +298,35 @@ export function CustomCursor() {
     };
 
     const resetFollowerShape = () => {
-      gsap.to(follower, {
-        width: DEFAULT_FOLLOWER_SIZE,
-        height: DEFAULT_FOLLOWER_SIZE,
-        borderRadius: DEFAULT_FOLLOWER_RADIUS,
-        duration: 0.3,
-        ease: "power3.out",
-        overwrite: "auto",
-      });
+      followerMorph.reverse();
+    };
+
+    const getFollowerTargetGeometry = (target: Element) => {
+      const bounds = target.getBoundingClientRect();
+      const targetMeasure = target.querySelector<HTMLElement>(
+        "[data-cursor-target-measure]",
+      );
+      const targetRadius = getComputedStyle(target).borderRadius;
+      const borderRadius =
+        targetRadius === "0px" ? 999 : Number.parseFloat(targetRadius);
+      const targetStyles = getComputedStyle(target);
+      const horizontalPadding =
+        Number.parseFloat(targetStyles.paddingLeft) +
+        Number.parseFloat(targetStyles.paddingRight);
+
+      return {
+        width: targetMeasure
+          ? targetMeasure.getBoundingClientRect().width + horizontalPadding
+          : bounds.width,
+        height: bounds.height,
+        borderRadius,
+      };
     };
 
     const morphFollowerShape = (target: Element) => {
-      const bounds = target.getBoundingClientRect();
-      const targetRadius = getComputedStyle(target).borderRadius;
-      const borderRadius = targetRadius === "0px" ? "999px" : targetRadius;
-
-      gsap.to(follower, {
-        width: bounds.width,
-        height: bounds.height,
-        borderRadius,
-        duration: 0.36,
-        ease: "power3.out",
-        overwrite: "auto",
-      });
-    };
-
-    const expandFollowerShape = () => {
-      gsap.to(follower, {
-        width: EXPANDED_FOLLOWER_SIZE,
-        height: EXPANDED_FOLLOWER_SIZE,
-        borderRadius: DEFAULT_FOLLOWER_RADIUS,
-        duration: 0.36,
-        ease: "power3.out",
-        overwrite: "auto",
-      });
+      followerTargetGeometry = getFollowerTargetGeometry(target);
+      applyFollowerMorph();
+      followerMorph.play();
     };
 
     const setSurfaceMode = (nextMode: SurfaceMode) => {
@@ -499,23 +532,15 @@ export function CustomCursor() {
       setSurfaceMode(copyTarget ? "expanded" : copy ? "compact" : "hidden");
     };
 
-    const setActiveTarget = (
-      target: Element | null,
-      targetMode: FollowerTargetMode | null,
-    ) => {
-      if (target === activeTarget && targetMode === activeTargetMode) {
+    const setActiveTarget = (target: Element | null) => {
+      if (target === activeTarget) {
         return;
       }
 
       activeTarget = target;
-      activeTargetMode = targetMode;
 
       if (target) {
-        if (targetMode === "expand") {
-          expandFollowerShape();
-        } else {
-          morphFollowerShape(target);
-        }
+        morphFollowerShape(target);
         gsap.to(dot, {
           opacity: 0,
           duration: 0.16,
@@ -537,14 +562,10 @@ export function CustomCursor() {
 
     const syncHoverState = (value: EventTarget | null) => {
       const target = getCursorTarget(value);
-      const expandTarget = getCursorExpand(value);
       const copy = getCursorCopy(value);
       const copyTarget = copy && target && copy.contains(target) ? target : null;
 
-      setActiveTarget(
-        target ?? expandTarget,
-        target ? "morph" : expandTarget ? "expand" : null,
-      );
+      setActiveTarget(target);
       setActiveCopy(copy, copyTarget);
     };
 
@@ -559,11 +580,7 @@ export function CustomCursor() {
       layoutFrame = window.requestAnimationFrame(() => {
         layoutFrame = null;
         if (activeTarget) {
-          if (activeTargetMode === "expand") {
-            expandFollowerShape();
-          } else {
-            morphFollowerShape(activeTarget);
-          }
+          morphFollowerShape(activeTarget);
         }
         updateSurfacePosition();
       });
@@ -572,7 +589,7 @@ export function CustomCursor() {
     const hideCursor = () => {
       isVisible = false;
       hasPointerPosition = false;
-      setActiveTarget(null, null);
+      setActiveTarget(null);
       setActiveCopy(null, null);
       gsap.to([dot, follower], {
         opacity: 0,
@@ -656,9 +673,11 @@ export function CustomCursor() {
       }
 
       surfaceTransition?.kill();
+      followerMorph.kill();
       gsap.killTweensOf(dot);
       gsap.killTweensOf(followerGroup);
       gsap.killTweensOf(follower);
+      gsap.killTweensOf(followerMorphProgress);
       gsap.killTweensOf(surface);
       gsap.killTweensOf(compactContent);
       gsap.killTweensOf(expandedContent);

@@ -215,7 +215,7 @@ export function Navbar() {
         className="relative z-1 flex min-h-18 w-full items-center justify-between px-6"
         aria-label="Navigasi utama"
       >
-        <NavItem href="#home" ariaLabel="Home" cursorExpand>
+        <NavItem href="#home" ariaLabel="Home" cursorTarget>
           {(isHovered) => <HomeIdentity isHovered={isHovered} />}
         </NavItem>
         <ul className="m-0 flex list-none gap-6 p-0 max-[700px]:gap-[0.85rem]">
