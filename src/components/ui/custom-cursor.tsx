@@ -2,7 +2,6 @@
 
 import { Card } from "@heroui/react";
 import { ArrowDownRightIcon } from "@phosphor-icons/react";
-import Image from "next/image";
 import { selectedProjects } from "@/data/projects";
 import type { Project } from "@/types/project";
 import gsap from "gsap";
@@ -40,7 +39,7 @@ const CAPSULE_PROJECT_CONTENT_DURATION = 0.48;
 const CAPSULE_PROJECT_SLIDESHOW_HOLD = 2600;
 const CAPSULE_PROJECT_SLIDESHOW_DURATION = 0.55;
 const PROJECT_VIEW_OUTLINE_SIZE = 48;
-const PROJECT_VIEW_CIRCLE_OPACITY = 0.72;
+const PROJECT_VIEW_CIRCLE_OPACITY = 1;
 const PROJECT_VIEW_CIRCLE_FOLLOW_DURATION = 0.25;
 const PROJECT_VIEW_LABEL_FOLLOW_DURATION = 0.18;
 const PROJECT_VIEW_START_SCALE = 0.78;
@@ -214,6 +213,8 @@ export function CustomCursor() {
     let activeProject: Project | null = null;
     let activeProjectIndex: number | null = null;
     let activeProjectLayer: ProjectPreviewLayerParts | null = null;
+    let isDisposed = false;
+    const previewImagesByProject = new Map<string, string[]>();
     let compactCapsuleGeometry = {
       width: SURFACE_COMPACT_WIDTH,
       height: SURFACE_COMPACT_HEIGHT,
@@ -824,11 +825,21 @@ export function CustomCursor() {
       layer: ProjectPreviewLayerParts,
       project: Project,
     ) => {
-      const firstImage = project.previewImages[0] ?? "";
-      const secondImage = project.previewImages[1] ?? firstImage;
+      const previewImages =
+        previewImagesByProject.get(project.id) ?? project.previewImages ?? [];
+      const firstImage = previewImages[0] ?? "";
+      const secondImage = previewImages[1] ?? firstImage;
 
-      layer.primaryImage.src = firstImage;
-      layer.secondaryImage.src = secondImage;
+      if (firstImage) {
+        layer.primaryImage.src = firstImage;
+      } else {
+        layer.primaryImage.removeAttribute("src");
+      }
+      if (secondImage) {
+        layer.secondaryImage.src = secondImage;
+      } else {
+        layer.secondaryImage.removeAttribute("src");
+      }
       layer.primaryImage.alt = `${project.title} preview`;
       layer.secondaryImage.alt = `${project.title} preview`;
       layer.title.textContent = project.title;
@@ -844,7 +855,10 @@ export function CustomCursor() {
     ) => {
       stopProjectSlideshow();
 
-      if (project.previewImages.length < 2) {
+      const previewImages =
+        previewImagesByProject.get(project.id) ?? project.previewImages ?? [];
+
+      if (previewImages.length < 2) {
         return;
       }
 
@@ -858,8 +872,8 @@ export function CustomCursor() {
             return;
           }
 
-          imageIndex = (imageIndex + 1) % project.previewImages.length;
-          hiddenImage.src = project.previewImages[imageIndex] ?? "";
+          imageIndex = (imageIndex + 1) % previewImages.length;
+          hiddenImage.src = previewImages[imageIndex] ?? "";
           gsap.set(hiddenImage, { opacity: 0 });
 
           slideshowTween = gsap
@@ -1380,6 +1394,44 @@ export function CustomCursor() {
       hideCursor();
     };
 
+    const loadProjectPreviewManifest = async () => {
+      try {
+        const response = await fetch("/api/project-previews", {
+          cache: "no-store",
+        });
+
+        if (!response.ok || isDisposed) {
+          return;
+        }
+
+        const manifest = (await response.json()) as Record<string, unknown>;
+
+        selectedProjects.forEach((project) => {
+          const directoryName = project.previewDirectory
+            .split("/")
+            .filter(Boolean)
+            .pop();
+          const images = directoryName && Array.isArray(manifest[directoryName])
+            ? manifest[directoryName].filter(
+                (image): image is string => typeof image === "string",
+              )
+            : [];
+
+          if (images.length > 0) {
+            previewImagesByProject.set(project.id, images);
+          }
+        });
+
+        if (activeProject && activeProjectLayer) {
+          renderProjectLayer(activeProjectLayer, activeProject);
+          startProjectSlideshow(activeProjectLayer, activeProject);
+        }
+      } catch {
+        // Missing preview folders should not prevent the cursor from working.
+      }
+    };
+
+    void loadProjectPreviewManifest();
     document.addEventListener("pointermove", handlePointerMove);
     document.addEventListener("pointerover", handlePointerOver);
     document.addEventListener("pointerout", handlePointerOut);
@@ -1388,6 +1440,7 @@ export function CustomCursor() {
     window.addEventListener("blur", handleWindowBlur);
 
     return () => {
+      isDisposed = true;
       document.removeEventListener("pointermove", handlePointerMove);
       document.removeEventListener("pointerover", handlePointerOver);
       document.removeEventListener("pointerout", handlePointerOut);
@@ -1446,23 +1499,17 @@ export function CustomCursor() {
             className="absolute inset-0 flex flex-col"
           >
             <div className="relative aspect-[16/9] w-full shrink-0 overflow-hidden bg-surface">
-              <Image
-                fill
-                unoptimized
-                sizes="280px"
-                src="/images/nibras-potrait.png"
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
                 alt=""
                 data-project-preview-primary=""
-                className="object-cover"
+                className="absolute inset-0 h-full w-full object-cover"
               />
-              <Image
-                fill
-                unoptimized
-                sizes="280px"
-                src="/images/nibras-potrait.png"
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
                 alt=""
                 data-project-preview-secondary=""
-                className="object-cover opacity-0"
+                className="absolute inset-0 h-full w-full object-cover opacity-0"
               />
             </div>
             <div className="min-h-0 p-4 pt-3 text-left">
@@ -1481,23 +1528,17 @@ export function CustomCursor() {
             className="absolute inset-0 flex flex-col"
           >
             <div className="relative aspect-[16/9] w-full shrink-0 overflow-hidden bg-surface">
-              <Image
-                fill
-                unoptimized
-                sizes="280px"
-                src="/images/nibras-potrait.png"
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
                 alt=""
                 data-project-preview-primary=""
-                className="object-cover"
+                className="absolute inset-0 h-full w-full object-cover"
               />
-              <Image
-                fill
-                unoptimized
-                sizes="280px"
-                src="/images/nibras-potrait.png"
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
                 alt=""
                 data-project-preview-secondary=""
-                className="object-cover opacity-0"
+                className="absolute inset-0 h-full w-full object-cover opacity-0"
               />
             </div>
             <div className="min-h-0 p-4 pt-3 text-left">
@@ -1516,12 +1557,12 @@ export function CustomCursor() {
       <div
         ref={projectViewCircleRef}
         aria-hidden="true"
-        className="pointer-events-none fixed left-0 top-0 z-10001 h-11 w-11 rounded-full bg-surface opacity-0"
+        className="pointer-events-none fixed left-0 top-0 z-10001 h-10 w-10 rounded-full bg-accent opacity-0"
       />
       <span
         ref={projectViewLabelRef}
         aria-hidden="true"
-        className="pointer-events-none fixed left-0 top-0 z-10003 font-sans text-[12px] font-semibold leading-none tracking-[0.08em] text-primary opacity-0"
+        className="pointer-events-none fixed left-0 top-0 z-10003 font-sans text-[12px] font-semibold leading-none tracking-[0.08em] text-base opacity-0"
       >
         View
       </span>

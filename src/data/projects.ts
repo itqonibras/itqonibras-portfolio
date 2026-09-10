@@ -10,11 +10,7 @@ export const selectedProjects: Project[] = [
       "An internal performance management platform for managing corporate KPIs, employee activities, reporting, review workflows, and organizational performance.",
     role: "Enterprise Software",
     technologies: [],
-    previewImages: [
-      "/images/projects/performa/performa-01.png",
-      "/images/projects/performa/performa-02.png",
-      "/images/projects/performa/performa-03.png",
-    ],
+    previewDirectory: "/images/projects/performa",
   },
   {
     id: "panasdingin",
@@ -25,11 +21,7 @@ export const selectedProjects: Project[] = [
       "An interactive educational website that uses visual storytelling to help students understand thermochemistry through multiple representations.",
     role: "Interactive Educational Website",
     technologies: [],
-    previewImages: [
-      "/images/projects/panasdingin/panasdingin-01.png",
-      "/images/projects/panasdingin/panasdingin-02.png",
-      "/images/projects/panasdingin/panasdingin-03.png",
-    ],
+    previewDirectory: "/images/projects/panasdingin",
     liveUrl: "https://www.panasdingin.id/",
   },
   {
@@ -41,11 +33,7 @@ export const selectedProjects: Project[] = [
       "A clinical decision-support application that uses patient clinical data to assist healthcare professionals in selecting appropriate antibiotic therapy.",
     role: "Healthcare Technology",
     technologies: [],
-    previewImages: [
-      "/images/projects/optima/optima-01.png",
-      "/images/projects/optima/optima-02.png",
-      "/images/projects/optima/optima-03.png",
-    ],
+    previewDirectory: "/images/projects/optima",
     liveUrl:
       "https://play.google.com/store/apps/details?id=com.medtech.optima&hl=id",
   },

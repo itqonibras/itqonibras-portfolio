@@ -6,7 +6,8 @@ export interface Project {
   role: string;
   year?: string;
   technologies?: string[];
-  previewImages: string[];
+  previewDirectory: string;
+  previewImages?: string[];
   liveUrl?: string;
   href?: string;
 }
