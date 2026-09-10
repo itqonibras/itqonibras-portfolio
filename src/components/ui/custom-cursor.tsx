@@ -2,6 +2,9 @@
 
 import { Card } from "@heroui/react";
 import { ArrowDownRightIcon } from "@phosphor-icons/react";
+import Image from "next/image";
+import { selectedProjects } from "@/data/projects";
+import type { Project } from "@/types/project";
 import gsap from "gsap";
 import { useEffect, useRef } from "react";
 
@@ -29,6 +32,13 @@ const SURFACE_MORPH_DURATION = 0.68;
 const CAPSULE_FOLLOW_DURATION = 0.28;
 const CAPSULE_ENTER_DURATION = 0.38;
 const CAPSULE_START_SCALE = 0.72;
+const CAPSULE_PROJECT_WIDTH = 280;
+const CAPSULE_PROJECT_HEIGHT = 300;
+const CAPSULE_RADIUS = 24;
+const CAPSULE_PROJECT_MORPH_DURATION = 0.58;
+const CAPSULE_PROJECT_CONTENT_DURATION = 0.48;
+const CAPSULE_PROJECT_SLIDESHOW_HOLD = 2600;
+const CAPSULE_PROJECT_SLIDESHOW_DURATION = 0.55;
 
 type SurfaceMode = "hidden" | "compact" | "expanded";
 type SurfaceGeometry = {
@@ -42,6 +52,13 @@ type FollowerGeometry = {
   width: number;
   height: number;
   borderRadius: number;
+};
+type ProjectPreviewLayerParts = {
+  root: HTMLDivElement;
+  primaryImage: HTMLImageElement;
+  secondaryImage: HTMLImageElement;
+  title: HTMLHeadingElement;
+  description: HTMLParagraphElement;
 };
 
 function getClosestElement(
@@ -67,17 +84,48 @@ function getCursorCapsule(value: EventTarget | null): Element | null {
   return getClosestElement(value, "[data-cursor-capsule]");
 }
 
+function getCursorProject(value: EventTarget | null): Element | null {
+  return getClosestElement(value, "[data-cursor-project]");
+}
+
+function getProjectPreviewLayerParts(
+  root: HTMLDivElement,
+): ProjectPreviewLayerParts | null {
+  const primaryImage = root.querySelector<HTMLImageElement>(
+    "[data-project-preview-primary]",
+  );
+  const secondaryImage = root.querySelector<HTMLImageElement>(
+    "[data-project-preview-secondary]",
+  );
+  const title = root.querySelector<HTMLHeadingElement>(
+    "[data-project-preview-title]",
+  );
+  const description = root.querySelector<HTMLParagraphElement>(
+    "[data-project-preview-description]",
+  );
+
+  if (!primaryImage || !secondaryImage || !title || !description) {
+    return null;
+  }
+
+  return { root, primaryImage, secondaryImage, title, description };
+}
+
 export function CustomCursor() {
   const dotRef = useRef<HTMLDivElement>(null);
   const followerGroupRef = useRef<HTMLDivElement>(null);
   const followerRef = useRef<HTMLDivElement>(null);
   const capsuleRef = useRef<HTMLDivElement>(null);
   const capsuleLabelRef = useRef<HTMLSpanElement>(null);
+  const capsuleCompactContentRef = useRef<HTMLSpanElement>(null);
   const surfaceRef = useRef<HTMLDivElement>(null);
   const compactContentRef = useRef<HTMLSpanElement>(null);
   const expandedContentRef = useRef<HTMLSpanElement>(null);
   const expandedHeadingRef = useRef<HTMLSpanElement>(null);
   const expandedBodyRef = useRef<HTMLSpanElement>(null);
+  const capsuleProjectViewportRef = useRef<HTMLDivElement>(null);
+  const capsuleProjectLayerARef = useRef<HTMLDivElement>(null);
+  const capsuleProjectLayerBRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const dot = dotRef.current;
@@ -85,11 +133,15 @@ export function CustomCursor() {
     const follower = followerRef.current;
     const capsule = capsuleRef.current;
     const capsuleLabel = capsuleLabelRef.current;
+    const capsuleCompactContent = capsuleCompactContentRef.current;
     const surface = surfaceRef.current;
     const compactContent = compactContentRef.current;
     const expandedContent = expandedContentRef.current;
     const expandedHeading = expandedHeadingRef.current;
     const expandedBody = expandedBodyRef.current;
+    const capsuleProjectViewport = capsuleProjectViewportRef.current;
+    const capsuleProjectLayerA = capsuleProjectLayerARef.current;
+    const capsuleProjectLayerB = capsuleProjectLayerBRef.current;
 
     if (
       !dot ||
@@ -97,12 +149,23 @@ export function CustomCursor() {
       !follower ||
       !capsule ||
       !capsuleLabel ||
+      !capsuleCompactContent ||
       !surface ||
       !compactContent ||
       !expandedContent ||
       !expandedHeading ||
-      !expandedBody
+      !expandedBody ||
+      !capsuleProjectViewport ||
+      !capsuleProjectLayerA ||
+      !capsuleProjectLayerB
     ) {
+      return;
+    }
+
+    const projectLayerA = getProjectPreviewLayerParts(capsuleProjectLayerA);
+    const projectLayerB = getProjectPreviewLayerParts(capsuleProjectLayerB);
+
+    if (!projectLayerA || !projectLayerB) {
       return;
     }
 
@@ -130,6 +193,17 @@ export function CustomCursor() {
     let layoutFrame: number | null = null;
     let surfaceTransition: gsap.core.Timeline | null = null;
     let capsuleTransition: gsap.core.Timeline | null = null;
+    let projectGeometryTransition: gsap.core.Tween | null = null;
+    let projectTransition: gsap.core.Timeline | null = null;
+    let slideshowTimer: number | null = null;
+    let slideshowTween: gsap.core.Timeline | null = null;
+    let activeProject: Project | null = null;
+    let activeProjectIndex: number | null = null;
+    let activeProjectLayer: ProjectPreviewLayerParts | null = null;
+    let compactCapsuleGeometry = {
+      width: SURFACE_COMPACT_WIDTH,
+      height: SURFACE_COMPACT_HEIGHT,
+    };
     let followerTargetGeometry: FollowerGeometry = {
       width: DEFAULT_FOLLOWER_SIZE,
       height: DEFAULT_FOLLOWER_SIZE,
@@ -162,8 +236,16 @@ export function CustomCursor() {
       y: pointerY,
       xPercent: 0,
       yPercent: 0,
+      width: SURFACE_COMPACT_WIDTH,
+      height: SURFACE_COMPACT_HEIGHT,
+      borderRadius: `${CAPSULE_RADIUS}px`,
       opacity: 0,
       scale: CAPSULE_START_SCALE,
+    });
+    gsap.set(capsuleProjectViewport, { autoAlpha: 0, display: "none" });
+    gsap.set([capsuleProjectLayerA, capsuleProjectLayerB], {
+      opacity: 0,
+      xPercent: 0,
     });
     gsap.set(surface, {
       x: -SURFACE_COMPACT_WIDTH - SURFACE_OFFSET_X,
@@ -551,6 +633,117 @@ export function CustomCursor() {
       surfaceTransition = timeline;
     };
 
+    const measureCompactCapsule = () => {
+      gsap.set(capsule, {
+        width: "auto",
+        height: "auto",
+      });
+
+      compactCapsuleGeometry = {
+        width: capsule.offsetWidth || SURFACE_COMPACT_WIDTH,
+        height: capsule.offsetHeight || SURFACE_COMPACT_HEIGHT,
+      };
+
+      gsap.set(capsule, {
+        width: compactCapsuleGeometry.width,
+        height: compactCapsuleGeometry.height,
+      });
+    };
+
+    const stopProjectSlideshow = () => {
+      if (slideshowTimer !== null) {
+        window.clearTimeout(slideshowTimer);
+        slideshowTimer = null;
+      }
+
+      slideshowTween?.kill();
+      slideshowTween = null;
+    };
+
+    const resetProjectLayer = (layer: ProjectPreviewLayerParts) => {
+      gsap.set(layer.root, { xPercent: 0, opacity: 0 });
+      gsap.set(layer.primaryImage, { opacity: 1 });
+      gsap.set(layer.secondaryImage, { opacity: 0 });
+    };
+
+    const renderProjectLayer = (
+      layer: ProjectPreviewLayerParts,
+      project: Project,
+    ) => {
+      const firstImage = project.previewImages[0] ?? "";
+      const secondImage = project.previewImages[1] ?? firstImage;
+
+      layer.primaryImage.src = firstImage;
+      layer.secondaryImage.src = secondImage;
+      layer.primaryImage.alt = `${project.title} preview`;
+      layer.secondaryImage.alt = `${project.title} preview`;
+      layer.title.textContent = project.title;
+      layer.description.textContent = project.shortDescription;
+
+      gsap.set(layer.primaryImage, { opacity: 1 });
+      gsap.set(layer.secondaryImage, { opacity: 0 });
+    };
+
+    const startProjectSlideshow = (
+      layer: ProjectPreviewLayerParts,
+      project: Project,
+    ) => {
+      stopProjectSlideshow();
+
+      if (project.previewImages.length < 2) {
+        return;
+      }
+
+      let imageIndex = 0;
+      let visibleImage = layer.primaryImage;
+      let hiddenImage = layer.secondaryImage;
+
+      const scheduleNextImage = () => {
+        slideshowTimer = window.setTimeout(() => {
+          if (activeProject?.id !== project.id || activeProjectLayer !== layer) {
+            return;
+          }
+
+          imageIndex = (imageIndex + 1) % project.previewImages.length;
+          hiddenImage.src = project.previewImages[imageIndex] ?? "";
+          gsap.set(hiddenImage, { opacity: 0 });
+
+          slideshowTween = gsap
+            .timeline({
+              onComplete: () => {
+                const previousVisibleImage = visibleImage;
+                visibleImage = hiddenImage;
+                hiddenImage = previousVisibleImage;
+                scheduleNextImage();
+              },
+            })
+            .to(visibleImage, {
+              opacity: 0,
+              duration: CAPSULE_PROJECT_SLIDESHOW_DURATION,
+              ease: "power2.inOut",
+            })
+            .to(
+              hiddenImage,
+              {
+                opacity: 1,
+                duration: CAPSULE_PROJECT_SLIDESHOW_DURATION,
+                ease: "power2.inOut",
+              },
+              0,
+            );
+        }, CAPSULE_PROJECT_SLIDESHOW_HOLD);
+      };
+
+      scheduleNextImage();
+    };
+
+    const getProjectByElement = (element: Element | null): Project | null => {
+      const projectId = element?.getAttribute("data-project-id");
+      return (
+        selectedProjects.find((project) => project.id === projectId) ?? null
+      );
+    };
+
     const setActiveCapsule = (nextCapsule: Element | null) => {
       const nextCapsuleGroup = nextCapsule?.getAttribute(
         "data-cursor-capsule-group",
@@ -580,6 +773,7 @@ export function CustomCursor() {
       capsuleTransition?.kill();
 
       if (!nextCapsule) {
+        projectGeometryTransition?.kill();
         capsuleTransition = gsap.timeline().to(capsule, {
           opacity: 0,
           scale: CAPSULE_START_SCALE,
@@ -592,6 +786,12 @@ export function CustomCursor() {
 
       const label = nextCapsule.getAttribute("data-cursor-label") ?? "";
       capsuleLabel.textContent = label;
+      gsap.set(capsuleCompactContent, {
+        autoAlpha: 1,
+        display: "inline-flex",
+      });
+      gsap.set(capsuleProjectViewport, { autoAlpha: 0, display: "none" });
+      measureCompactCapsule();
 
       if (!previousCapsule) {
         gsap.killTweensOf(capsule, "x");
@@ -612,6 +812,10 @@ export function CustomCursor() {
         });
       }
 
+      gsap.set(capsule, {
+        width: compactCapsuleGeometry.width,
+        height: compactCapsuleGeometry.height,
+      });
       capsuleTransition = gsap.timeline().to(capsule, {
         opacity: 1,
         scale: 1,
@@ -619,6 +823,192 @@ export function CustomCursor() {
         ease: "power3.out",
         overwrite: "auto",
       });
+    };
+
+    const expandCapsuleToProject = (
+      project: Project,
+      layer: ProjectPreviewLayerParts,
+    ) => {
+      projectGeometryTransition?.kill();
+      projectTransition?.kill();
+      stopProjectSlideshow();
+      renderProjectLayer(layer, project);
+      gsap.set([projectLayerA.root, projectLayerB.root], { opacity: 0 });
+      gsap.set(layer.root, { xPercent: 0, opacity: 1 });
+      gsap.set(capsuleProjectViewport, { autoAlpha: 0, display: "none" });
+
+      projectGeometryTransition = gsap.to(capsule, {
+        width: CAPSULE_PROJECT_WIDTH,
+        height: CAPSULE_PROJECT_HEIGHT,
+        duration: CAPSULE_PROJECT_MORPH_DURATION,
+        ease: "power3.inOut",
+        overwrite: "auto",
+      });
+      projectTransition = gsap
+        .timeline({ onComplete: () => startProjectSlideshow(layer, project) })
+        .to(
+          capsuleCompactContent,
+          {
+            autoAlpha: 0,
+            duration: 0.14,
+            ease: "power2.out",
+          },
+          0,
+        )
+        .set(capsuleCompactContent, { display: "none" }, 0.14)
+        .set(capsuleProjectViewport, { display: "block" }, 0.14)
+        .to(
+          capsuleProjectViewport,
+          {
+            autoAlpha: 1,
+            duration: CAPSULE_PROJECT_CONTENT_DURATION,
+            ease: "power2.out",
+          },
+          0.22,
+        );
+    };
+
+    const collapseCapsuleToCompact = () => {
+      projectGeometryTransition?.kill();
+      projectTransition?.kill();
+      stopProjectSlideshow();
+      gsap.set(capsuleCompactContent, { autoAlpha: 0, display: "none" });
+      gsap.set(capsuleProjectViewport, { display: "block" });
+
+      projectGeometryTransition = gsap.to(capsule, {
+        width: compactCapsuleGeometry.width,
+        height: compactCapsuleGeometry.height,
+        duration: CAPSULE_PROJECT_MORPH_DURATION,
+        ease: "power3.inOut",
+        overwrite: "auto",
+      });
+      projectTransition = gsap.timeline()
+        .to(
+          capsuleProjectViewport,
+          {
+            autoAlpha: 0,
+            duration: 0.18,
+            ease: "power2.out",
+          },
+          0,
+        )
+        .set(capsuleProjectViewport, { display: "none" }, 0.18)
+        .set(capsuleCompactContent, { display: "inline-flex" }, 0.18)
+        .to(
+          capsuleCompactContent,
+          {
+            autoAlpha: 1,
+            duration: 0.2,
+            ease: "power2.out",
+          },
+          0.22,
+        );
+    };
+
+    const switchProjectLayer = (
+      previousProjectIndex: number,
+      nextProject: Project,
+    ) => {
+      if (!activeProjectLayer) {
+        return;
+      }
+
+      const outgoingLayer = activeProjectLayer;
+      const incomingLayer = outgoingLayer === projectLayerA ? projectLayerB : projectLayerA;
+      const direction = nextProject
+        ? (selectedProjects.findIndex((project) => project.id === nextProject.id) >
+          previousProjectIndex
+            ? 1
+            : -1)
+        : 1;
+
+      stopProjectSlideshow();
+      renderProjectLayer(incomingLayer, nextProject);
+      gsap.set(incomingLayer.root, { xPercent: direction * 100, opacity: 1 });
+      gsap.set(outgoingLayer.root, { xPercent: 0, opacity: 1 });
+      projectTransition?.kill();
+
+      projectTransition = gsap
+        .timeline({
+          onComplete: () => {
+            gsap.set(outgoingLayer.root, { opacity: 0, xPercent: 0 });
+            activeProjectLayer = incomingLayer;
+            startProjectSlideshow(incomingLayer, nextProject);
+          },
+        })
+        .to(
+          outgoingLayer.root,
+          {
+            xPercent: -direction * 100,
+            duration: CAPSULE_PROJECT_CONTENT_DURATION,
+            ease: "power3.inOut",
+          },
+          0,
+        )
+        .to(
+          incomingLayer.root,
+          {
+            xPercent: 0,
+            duration: CAPSULE_PROJECT_CONTENT_DURATION,
+            ease: "power3.inOut",
+          },
+          0,
+        )
+        .to(
+          capsuleProjectViewport,
+          {
+            autoAlpha: 1,
+            duration: 0.2,
+            ease: "power2.out",
+          },
+          0,
+        );
+    };
+
+    const setActiveProject = (nextProject: Project | null) => {
+      const nextProjectIndex = nextProject
+        ? selectedProjects.findIndex((project) => project.id === nextProject.id)
+        : null;
+
+      if (
+        nextProject?.id === activeProject?.id &&
+        nextProjectIndex === activeProjectIndex
+      ) {
+        return;
+      }
+
+      const previousProject = activeProject;
+      const previousProjectIndex = activeProjectIndex;
+      activeProject = nextProject;
+      activeProjectIndex = nextProjectIndex;
+      stopProjectSlideshow();
+
+      if (!nextProject || nextProjectIndex === null) {
+        if (activeCapsule) {
+          collapseCapsuleToCompact();
+        } else {
+          stopProjectSlideshow();
+          projectGeometryTransition?.kill();
+          projectTransition?.kill();
+          gsap.set(capsuleProjectViewport, { autoAlpha: 0, display: "none" });
+          gsap.set(capsuleCompactContent, {
+            autoAlpha: 0,
+            display: "inline-flex",
+          });
+          resetProjectLayer(projectLayerA);
+          resetProjectLayer(projectLayerB);
+        }
+        activeProjectLayer = null;
+        return;
+      }
+
+      if (!previousProject || previousProjectIndex === null) {
+        activeProjectLayer = projectLayerA;
+        expandCapsuleToProject(nextProject, projectLayerA);
+        return;
+      }
+
+      switchProjectLayer(previousProjectIndex, nextProject);
     };
 
     const getCapsuleInGroupAtPoint = (
@@ -711,6 +1101,7 @@ export function CustomCursor() {
     const syncHoverState = (value: EventTarget | null) => {
       const target = getCursorTarget(value);
       const copy = getCursorCopy(value);
+      const projectTarget = getCursorProject(value);
       const directCapsule = getCursorCapsule(value);
       const capsule =
         directCapsule ??
@@ -722,6 +1113,7 @@ export function CustomCursor() {
       setActiveTarget(target);
       setActiveCopy(copy, copyTarget);
       setActiveCapsule(capsule);
+      setActiveProject(getProjectByElement(projectTarget));
     };
 
     const scheduleLayoutUpdate = () => {
@@ -840,6 +1232,9 @@ export function CustomCursor() {
 
       surfaceTransition?.kill();
       capsuleTransition?.kill();
+      projectGeometryTransition?.kill();
+      projectTransition?.kill();
+      stopProjectSlideshow();
       followerMorph.kill();
       gsap.killTweensOf(dot);
       gsap.killTweensOf(followerGroup);
@@ -849,7 +1244,10 @@ export function CustomCursor() {
       gsap.killTweensOf(followerMorphProgress);
       gsap.killTweensOf(surface);
       gsap.killTweensOf(compactContent);
+      gsap.killTweensOf(capsuleCompactContent);
       gsap.killTweensOf(expandedContent);
+      gsap.killTweensOf(capsuleProjectViewport);
+      gsap.killTweensOf([projectLayerA.root, projectLayerB.root]);
     };
   }, []);
 
@@ -858,9 +1256,90 @@ export function CustomCursor() {
       <div
         ref={capsuleRef}
         aria-hidden="true"
-        className="pointer-events-none fixed left-0 top-0 z-10000 origin-top-left rounded-full bg-white px-5 py-3 font-sans text-[18px] font-medium leading-none tracking-[-0.02em] text-foreground opacity-0 shadow-none"
+        className="pointer-events-none fixed left-0 top-0 z-10000 inline-flex origin-top-left overflow-hidden rounded-3xl bg-white font-sans text-[18px] font-medium leading-none tracking-[-0.02em] text-foreground opacity-0 shadow-none"
       >
-        <span ref={capsuleLabelRef} className="whitespace-nowrap" />
+        <span
+          ref={capsuleCompactContentRef}
+          className="relative inline-flex items-center whitespace-nowrap px-5 py-3"
+        >
+          <span ref={capsuleLabelRef} />
+        </span>
+        <div
+          ref={capsuleProjectViewportRef}
+          className="pointer-events-none absolute inset-0 overflow-hidden opacity-0"
+          aria-hidden="true"
+        >
+          <div
+            ref={capsuleProjectLayerARef}
+            className="absolute inset-0 flex flex-col"
+          >
+            <div className="relative aspect-[16/9] w-full shrink-0 overflow-hidden bg-surface">
+              <Image
+                fill
+                unoptimized
+                sizes="280px"
+                src="/images/nibras-potrait.png"
+                alt=""
+                data-project-preview-primary=""
+                className="object-cover"
+              />
+              <Image
+                fill
+                unoptimized
+                sizes="280px"
+                src="/images/nibras-potrait.png"
+                alt=""
+                data-project-preview-secondary=""
+                className="object-cover opacity-0"
+              />
+            </div>
+            <div className="min-h-0 p-4 pt-3 text-left">
+              <h3
+                data-project-preview-title=""
+                className="m-0 truncate text-[18px] font-semibold leading-tight tracking-[-0.03em] text-primary"
+              />
+              <p
+                data-project-preview-description=""
+                className="mt-2 line-clamp-3 text-[14px] font-normal leading-[1.2] tracking-[-0.01em] text-secondary"
+              />
+            </div>
+          </div>
+          <div
+            ref={capsuleProjectLayerBRef}
+            className="absolute inset-0 flex flex-col"
+          >
+            <div className="relative aspect-[16/9] w-full shrink-0 overflow-hidden bg-surface">
+              <Image
+                fill
+                unoptimized
+                sizes="280px"
+                src="/images/nibras-potrait.png"
+                alt=""
+                data-project-preview-primary=""
+                className="object-cover"
+              />
+              <Image
+                fill
+                unoptimized
+                sizes="280px"
+                src="/images/nibras-potrait.png"
+                alt=""
+                data-project-preview-secondary=""
+                className="object-cover opacity-0"
+              />
+            </div>
+            <div className="min-h-0 p-4 pt-3 text-left">
+              <h3
+                data-project-preview-title=""
+                className="m-0 truncate text-[18px] font-semibold leading-tight tracking-[-0.03em] text-primary"
+              />
+              <p
+                data-project-preview-description=""
+                className="mt-2 line-clamp-3 text-[14px] font-normal leading-[1.2] tracking-[-0.01em] text-secondary"
+              />
+            </div>
+          </div>
+        </div>
       </div>
       <div
         ref={dotRef}

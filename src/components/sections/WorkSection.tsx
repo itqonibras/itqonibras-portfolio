@@ -130,7 +130,12 @@ export function WorkSection() {
       className="relative flex min-h-screen items-center bg-base px-6 pb-16 pt-28 max-[700px]:px-4"
       aria-labelledby="work-title"
     >
-      <div className="w-full">
+      <div
+        className="relative w-full"
+        data-cursor-capsule=""
+        data-cursor-capsule-group="work-intro"
+        data-cursor-label="Explore a Project"
+      >
         <div
           className="relative -mx-6 mb-16 w-[calc(100%+3rem)] max-[700px]:-mx-4 max-[700px]:mb-10 max-[700px]:w-[calc(100%+2rem)]"
         >
@@ -185,6 +190,9 @@ export function WorkSection() {
                   <li
                     key={project.id}
                     className="relative"
+                    data-cursor-project=""
+                    data-project-id={project.id}
+                    data-project-index={index}
                   >
                     {index > 0 ? (
                       <span
@@ -210,6 +218,13 @@ export function WorkSection() {
             </div>
           </div>
         </div>
+        <span
+          data-cursor-capsule=""
+          data-cursor-capsule-group="work-intro"
+          data-cursor-label="Explore a Project"
+          className="pointer-events-auto absolute inset-x-0 top-full h-3"
+          aria-hidden="true"
+        />
       </div>
       <CursorCta
         href={socialLinks.github}

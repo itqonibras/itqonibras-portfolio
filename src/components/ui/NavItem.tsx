@@ -14,6 +14,7 @@ type NavItemProps = {
   showDot?: boolean;
   cursorTarget?: boolean;
   ariaLabel?: string;
+  active?: boolean;
 };
 
 export function NavItem({
@@ -22,6 +23,7 @@ export function NavItem({
   showDot = false,
   cursorTarget = false,
   ariaLabel,
+  active = false,
 }: NavItemProps) {
   const linkRef = useRef<HTMLAnchorElement>(null);
   const contentRef = useRef<HTMLSpanElement>(null);
@@ -72,16 +74,6 @@ export function NavItem({
     const handlePointerEnter = (event: PointerEvent) => {
       setIsHovered(true);
       updateMovement(event);
-
-      if (dot) {
-        gsap.to(dot, {
-          opacity: 1,
-          scale: 1,
-          duration: 0.2,
-          ease: "power2.out",
-          overwrite: true,
-        });
-      }
     };
 
     const handlePointerMove = (event: PointerEvent) => {
@@ -92,16 +84,6 @@ export function NavItem({
       setIsHovered(false);
       moveX(0);
       moveY(0);
-
-      if (dot) {
-        gsap.to(dot, {
-          opacity: 0,
-          scale: 0.5,
-          duration: 0.16,
-          ease: "power2.in",
-          overwrite: true,
-        });
-      }
     };
 
     if (dot) {
@@ -125,10 +107,27 @@ export function NavItem({
     };
   }, []);
 
+  useEffect(() => {
+    const dot = dotRef.current;
+
+    if (!dot || !showDot) {
+      return;
+    }
+
+    const isVisible = active || isHovered;
+    gsap.to(dot, {
+      opacity: isVisible ? 1 : 0,
+      scale: isVisible ? 1 : 0.5,
+      duration: isVisible ? 0.2 : 0.16,
+      ease: isVisible ? "power2.out" : "power2.in",
+      overwrite: true,
+    });
+  }, [active, isHovered, showDot]);
+
   return (
     <a
       ref={linkRef}
-      className="relative inline-flex items-center px-2 py-2 font-sans text-[18px] font-medium leading-none tracking-[-0.02em] text-secondary no-underline hover:text-primary focus-visible:text-primary"
+      className={`relative inline-flex items-center px-2 py-2 font-sans text-[18px] font-medium leading-none tracking-[-0.02em] no-underline hover:text-primary focus-visible:text-primary ${active ? "text-primary" : "text-secondary"}`}
       href={href}
       aria-label={ariaLabel}
       data-cursor-target={cursorTarget ? "" : undefined}

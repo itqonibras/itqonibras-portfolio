@@ -5,7 +5,7 @@ import { NavItem } from "@/components/ui/NavItem";
 import { getLenisInstance } from "@/lib/lenis";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 
 const navigationItems = [
   { label: "About", href: "#about" },
@@ -18,6 +18,7 @@ const FIRST_SECTION_TRANSITION_THRESHOLD = 64;
 export function Navbar() {
   const headerRef = useRef<HTMLElement>(null);
   const backgroundLayerRef = useRef<HTMLDivElement>(null);
+  const [activeSection, setActiveSection] = useState<string | null>(null);
 
   useLayoutEffect(() => {
     const header = headerRef.current;
@@ -100,6 +101,26 @@ export function Navbar() {
     ) => gsap.utils.interpolate(from, to, clampProgress(progress));
     const getNavbarHeight = () =>
       Math.max(1, header.getBoundingClientRect().height);
+    const updateActiveSection = () => {
+      const navbarHeight = getNavbarHeight();
+      let nextActiveSection: string | null = null;
+
+      sections.forEach((section, index) => {
+        const bounds = section.getBoundingClientRect();
+
+        if (
+          index > 0 &&
+          bounds.top <= navbarHeight + 1 &&
+          bounds.bottom > navbarHeight
+        ) {
+          nextActiveSection = section.id;
+        }
+      });
+
+      setActiveSection((currentSection) =>
+        currentSection === nextActiveSection ? currentSection : nextActiveSection,
+      );
+    };
     const setBackgroundColor = (color: string) => {
       backgroundLayer.style.backgroundColor = color;
     };
@@ -151,8 +172,18 @@ export function Navbar() {
       backgroundColor: initialState.color,
       opacity: initialState.opacity,
     });
+    updateActiveSection();
 
     const context = gsap.context(() => {
+      ScrollTrigger.create({
+        trigger: document.documentElement,
+        start: "top top",
+        end: "max",
+        onUpdate: updateActiveSection,
+        onRefresh: updateActiveSection,
+        invalidateOnRefresh: true,
+      });
+
       sections.slice(1).forEach((section, index) => {
         const sectionIndex = index + 1;
         const previousColor =
@@ -225,6 +256,7 @@ export function Navbar() {
                 href={item.href}
                 showDot
                 cursorTarget
+                active={activeSection === item.href.slice(1)}
               >
                 {item.label}
               </NavItem>
