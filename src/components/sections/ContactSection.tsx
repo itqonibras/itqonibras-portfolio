@@ -13,6 +13,9 @@ const CONTACT_PARALLAX_Y = 560;
 export function ContactSection() {
   const sectionRef = useRef<HTMLElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
+  const illustrationZoneRef = useRef<HTMLDivElement>(null);
+  const circleLeftRef = useRef<HTMLDivElement>(null);
+  const circleRightRef = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
     const section = sectionRef.current;
@@ -55,47 +58,129 @@ export function ContactSection() {
     };
   }, []);
 
+  useLayoutEffect(() => {
+    const illustrationZone = illustrationZoneRef.current;
+    const circleLeft = circleLeftRef.current;
+    const circleRight = circleRightRef.current;
+
+    if (!illustrationZone || !circleLeft || !circleRight) {
+      return;
+    }
+
+    if (!window.matchMedia("(pointer: fine)").matches) {
+      return;
+    }
+
+    const prefersReducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    const duration = prefersReducedMotion ? 0 : 0.28;
+    const illustrationEntrance = gsap
+      .timeline({ paused: true })
+      .fromTo(
+        circleLeft,
+        { opacity: 0 },
+        { opacity: 0.42, duration, ease: "power2.out" },
+      )
+      .fromTo(
+        circleRight,
+        { opacity: 0 },
+        { opacity: 0.82, duration, ease: "power2.out" },
+        duration ? 0.1 : 0,
+      );
+
+    const handlePointerEnter = (event: PointerEvent) => {
+      if (event.pointerType !== "mouse" && event.pointerType !== "pen") {
+        return;
+      }
+
+      illustrationEntrance.play();
+    };
+    const handlePointerLeave = (event: PointerEvent) => {
+      if (event.pointerType !== "mouse" && event.pointerType !== "pen") {
+        return;
+      }
+
+      illustrationEntrance.reverse();
+    };
+
+    illustrationZone.addEventListener("pointerenter", handlePointerEnter);
+    illustrationZone.addEventListener("pointerleave", handlePointerLeave);
+
+    return () => {
+      illustrationZone.removeEventListener("pointerenter", handlePointerEnter);
+      illustrationZone.removeEventListener("pointerleave", handlePointerLeave);
+      illustrationEntrance.kill();
+    };
+  }, []);
+
   return (
     <section
       ref={sectionRef}
       id="contact"
       data-navbar-bg="#e6ded4"
-      className="flex min-h-screen items-center overflow-hidden bg-surface px-6 pb-16 pt-28 max-[700px]:px-4"
+      className="relative flex min-h-screen items-center overflow-hidden bg-surface px-6 pb-16 pt-28 max-[700px]:px-4"
       aria-labelledby="contact-title"
     >
-      <div ref={contentRef} className="mx-auto w-full max-w-3xl">
-        <h2
-          id="contact-title"
-          className="m-0 max-w-[38rem] text-[clamp(2.25rem,6vw,4.75rem)] leading-[0.98] tracking-[-0.06em]"
+      <div ref={contentRef} className="relative w-full">
+        <div
+          ref={illustrationZoneRef}
+          className="relative -mx-6 w-[calc(100%+3rem)] max-[700px]:-mx-4 max-[700px]:w-[calc(100%+2rem)]"
         >
-          <span className="sr-only">
-            Let&apos;s make something meaningful
-          </span>
-          <span aria-hidden="true">Let&apos;s make something </span>
-          <RotatingWord words={contactHeadingWords} />
-        </h2>
-        <div className="mt-16 grid grid-cols-3 items-center gap-4">
-          <CursorCta
-            href={`mailto:${contactDetails.email}`}
-            label={contactDetails.email}
-            showIcon={false}
-            className="justify-self-start"
-          />
-          <CursorCta
-            href={socialLinks.linkedin}
-            label="linkedin.com/in/itqonibras"
-            target="_blank"
-            rel="noopener noreferrer"
-            showIcon={false}
-            className="justify-self-center"
-          />
-          <CursorCta
-            href={contactDetails.resume}
-            label="Download Resume"
-            download
-            showIcon={false}
-            className="justify-self-end"
-          />
+          <div className="relative mx-auto w-full max-w-3xl">
+            <div className="relative">
+              <h2
+                id="contact-title"
+                className="relative z-1 m-0 max-w-[38rem] text-[clamp(2.25rem,6vw,4.75rem)] leading-[0.98] tracking-[-0.06em]"
+              >
+                <span className="sr-only">
+                  Let&apos;s make something meaningful
+                </span>
+                <span aria-hidden="true">Let&apos;s make something </span>
+                <RotatingWord words={contactHeadingWords} />
+              </h2>
+              <div
+                className="pointer-events-none absolute inset-y-0 right-0 z-0 w-[26rem] max-[700px]:hidden"
+                aria-hidden="true"
+              >
+                <div className="absolute right-0 top-1/2 flex h-56 w-[26rem] -translate-y-1/2 items-start justify-end">
+                  <div
+                    ref={circleLeftRef}
+                    className="relative z-0 size-56 shrink-0 rounded-full bg-[#b18763] opacity-0"
+                  />
+                  <div
+                    ref={circleRightRef}
+                    className="relative z-1 -ml-20 size-56 shrink-0 rounded-full bg-[#9a7150] opacity-0"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div className="mx-auto w-full max-w-3xl">
+          <div className="relative z-1 mt-16 grid grid-cols-3 items-center gap-4">
+            <CursorCta
+              href={`mailto:${contactDetails.email}`}
+              label={contactDetails.email}
+              showIcon={false}
+              className="justify-self-start"
+            />
+            <CursorCta
+              href={socialLinks.linkedin}
+              label="linkedin.com/in/itqonibras"
+              target="_blank"
+              rel="noopener noreferrer"
+              showIcon={false}
+              className="justify-self-center"
+            />
+            <CursorCta
+              href={contactDetails.resume}
+              label="Download Resume"
+              download
+              showIcon={false}
+              className="justify-self-end"
+            />
+          </div>
         </div>
       </div>
     </section>

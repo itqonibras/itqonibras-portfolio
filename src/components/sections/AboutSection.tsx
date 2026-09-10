@@ -12,6 +12,8 @@ export function AboutSection() {
   const paragraphZoneRef = useRef<HTMLDivElement>(null);
   const paragraphMotionRef = useRef<HTMLDivElement>(null);
   const paragraphHoverRef = useRef<HTMLDivElement>(null);
+  const circleBackRef = useRef<HTMLDivElement>(null);
+  const circleFrontRef = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
     const section = sectionRef.current;
@@ -21,6 +23,8 @@ export function AboutSection() {
     const paragraphZone = paragraphZoneRef.current;
     const paragraphMotion = paragraphMotionRef.current;
     const paragraphHover = paragraphHoverRef.current;
+    const circleBack = circleBackRef.current;
+    const circleFront = circleFrontRef.current;
 
     if (
       !section ||
@@ -29,7 +33,9 @@ export function AboutSection() {
       !headingHover ||
       !paragraphZone ||
       !paragraphMotion ||
-      !paragraphHover
+      !paragraphHover ||
+      !circleBack ||
+      !circleFront
     ) {
       return;
     }
@@ -42,6 +48,8 @@ export function AboutSection() {
       gsap.set([headingMotion, paragraphMotion, headingHover, paragraphHover], {
         clearProps: "transform,opacity",
       });
+      gsap.set(circleBack, { opacity: 0.42, clearProps: "transform" });
+      gsap.set(circleFront, { opacity: 0.82, clearProps: "transform" });
       return;
     }
 
@@ -68,6 +76,26 @@ export function AboutSection() {
           { x: -80, opacity: 0 },
           { x: 0, opacity: 1, duration: 0.68, ease: "none" },
           0.16,
+        )
+        .fromTo(
+          circleBack,
+          { opacity: 0 },
+          {
+            opacity: 0.42,
+            duration: 0.28,
+            ease: "none",
+          },
+          0.42,
+        )
+        .fromTo(
+          circleFront,
+          { opacity: 0 },
+          {
+            opacity: 0.82,
+            duration: 0.3,
+            ease: "none",
+          },
+          0.54,
         );
     }, section);
 
@@ -135,10 +163,25 @@ export function AboutSection() {
       ref={sectionRef}
       id="about"
       data-navbar-bg="#e6ded4"
-      className="flex min-h-screen items-center bg-surface px-6 py-16 max-[700px]:px-4"
+      className="relative flex min-h-screen items-center overflow-hidden bg-surface px-6 py-16 max-[700px]:px-4"
       aria-labelledby="about-title"
     >
-      <div className="w-full">
+      <div className="relative w-full">
+        <div
+          className="pointer-events-none absolute inset-0 mx-auto hidden w-full max-w-3xl min-[900px]:block"
+          aria-hidden="true"
+        >
+          <div className="absolute bottom-0 -right-16 h-full w-56">
+            <div
+              ref={circleBackRef}
+              className="absolute bottom-0 left-0 z-0 size-56 rounded-full bg-[#b18763] opacity-0"
+            />
+            <div
+              ref={circleFrontRef}
+              className="absolute left-0 top-0 z-1 size-56 rounded-full bg-[#9a7150] opacity-0"
+            />
+          </div>
+        </div>
         <div
           ref={headingZoneRef}
           className="relative -mx-6 w-[calc(100%+3rem)] max-[700px]:-mx-4 max-[700px]:w-[calc(100%+2rem)]"
