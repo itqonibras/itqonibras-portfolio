@@ -13,7 +13,7 @@ const CONTACT_PARALLAX_Y = 560;
 export function ContactSection() {
   const sectionRef = useRef<HTMLElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
-  const illustrationZoneRef = useRef<HTMLDivElement>(null);
+  const illustrationZoneRef = useRef<HTMLAnchorElement>(null);
   const circleLeftRef = useRef<HTMLDivElement>(null);
   const circleRightRef = useRef<HTMLDivElement>(null);
 
@@ -123,9 +123,12 @@ export function ContactSection() {
       aria-labelledby="contact-title"
     >
       <div ref={contentRef} className="relative w-full">
-        <div
+        <a
           ref={illustrationZoneRef}
-          className="relative -mx-6 w-[calc(100%+3rem)] max-[700px]:-mx-4 max-[700px]:w-[calc(100%+2rem)]"
+          href={`mailto:${contactDetails.email}`}
+          data-cursor-capsule=""
+          data-cursor-label="Say Hello"
+          className="relative block -mx-6 w-[calc(100%+3rem)] text-inherit no-underline max-[700px]:-mx-4 max-[700px]:w-[calc(100%+2rem)]"
         >
           <div className="relative mx-auto w-full max-w-3xl">
             <div className="relative">
@@ -156,7 +159,7 @@ export function ContactSection() {
               </div>
             </div>
           </div>
-        </div>
+        </a>
         <div className="mx-auto w-full max-w-3xl">
           <div className="relative z-1 mt-16 grid grid-cols-3 items-center gap-4">
             <CursorCta
