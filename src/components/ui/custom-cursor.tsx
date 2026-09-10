@@ -307,19 +307,19 @@ export function CustomCursor() {
       duration: CAPSULE_FOLLOW_DURATION,
       ease: "power3.out",
     });
-    const projectViewCircleX = gsap.quickTo(projectViewCircle, "x", {
+    let projectViewCircleX = gsap.quickTo(projectViewCircle, "x", {
       duration: PROJECT_VIEW_CIRCLE_FOLLOW_DURATION,
       ease: "power3.out",
     });
-    const projectViewCircleY = gsap.quickTo(projectViewCircle, "y", {
+    let projectViewCircleY = gsap.quickTo(projectViewCircle, "y", {
       duration: PROJECT_VIEW_CIRCLE_FOLLOW_DURATION,
       ease: "power3.out",
     });
-    const projectViewLabelX = gsap.quickTo(projectViewLabel, "x", {
+    let projectViewLabelX = gsap.quickTo(projectViewLabel, "x", {
       duration: PROJECT_VIEW_LABEL_FOLLOW_DURATION,
       ease: "power3.out",
     });
-    const projectViewLabelY = gsap.quickTo(projectViewLabel, "y", {
+    let projectViewLabelY = gsap.quickTo(projectViewLabel, "y", {
       duration: PROJECT_VIEW_LABEL_FOLLOW_DURATION,
       ease: "power3.out",
     });
@@ -487,6 +487,37 @@ export function CustomCursor() {
       borderRadius: PROJECT_VIEW_OUTLINE_SIZE / 2,
     };
 
+    const initializeProjectViewPosition = () => {
+      gsap.killTweensOf(projectViewCircle, "x");
+      gsap.killTweensOf(projectViewCircle, "y");
+      gsap.killTweensOf(projectViewLabel, "x");
+      gsap.killTweensOf(projectViewLabel, "y");
+
+      projectViewCircleX = gsap.quickTo(projectViewCircle, "x", {
+        duration: PROJECT_VIEW_CIRCLE_FOLLOW_DURATION,
+        ease: "power3.out",
+      });
+      projectViewCircleY = gsap.quickTo(projectViewCircle, "y", {
+        duration: PROJECT_VIEW_CIRCLE_FOLLOW_DURATION,
+        ease: "power3.out",
+      });
+      projectViewLabelX = gsap.quickTo(projectViewLabel, "x", {
+        duration: PROJECT_VIEW_LABEL_FOLLOW_DURATION,
+        ease: "power3.out",
+      });
+      projectViewLabelY = gsap.quickTo(projectViewLabel, "y", {
+        duration: PROJECT_VIEW_LABEL_FOLLOW_DURATION,
+        ease: "power3.out",
+      });
+
+      gsap.set([projectViewCircle, projectViewLabel], {
+        x: pointerX,
+        y: pointerY,
+        xPercent: -50,
+        yPercent: -50,
+      });
+    };
+
     const setProjectViewState = (project: Project | null) => {
       const nextProject = project?.liveUrl ? project : null;
 
@@ -504,9 +535,8 @@ export function CustomCursor() {
         followerMorph.play();
 
         if (!hadProjectView) {
+          initializeProjectViewPosition();
           gsap.set([projectViewCircle, projectViewLabel], {
-            x: pointerX,
-            y: pointerY,
             opacity: 0,
             scale: PROJECT_VIEW_START_SCALE,
           });
@@ -1486,13 +1516,12 @@ export function CustomCursor() {
       <div
         ref={projectViewCircleRef}
         aria-hidden="true"
-        className="pointer-events-none fixed left-0 top-0 z-10001 h-12 w-12 rounded-full opacity-0"
-        style={{ backgroundColor: "#9A7150" }}
+        className="pointer-events-none fixed left-0 top-0 z-10001 h-11 w-11 rounded-full bg-surface opacity-0"
       />
       <span
         ref={projectViewLabelRef}
         aria-hidden="true"
-        className="pointer-events-none fixed left-0 top-0 z-10003 font-sans text-[12px] font-semibold leading-none tracking-[0.08em] text-base opacity-0"
+        className="pointer-events-none fixed left-0 top-0 z-10003 font-sans text-[12px] font-semibold leading-none tracking-[0.08em] text-primary opacity-0"
       >
         View
       </span>

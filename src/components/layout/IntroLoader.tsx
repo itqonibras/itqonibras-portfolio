@@ -5,7 +5,6 @@ import { useLayoutEffect, useRef } from "react";
 
 import { getLenisInstance } from "@/lib/lenis";
 
-const INTRO_BACKGROUND = "#5a4638";
 const INTRO_EXIT_DURATION = 0.9;
 const INTRO_TEXT_HOLD = 1.5;
 
@@ -191,13 +190,12 @@ export function IntroLoader() {
       ref={overlayRef}
       role="presentation"
       aria-label="Hi, I’m Nibras"
-      className="fixed inset-0 z-[20000] flex items-center justify-center bg-[#5a4638] px-6 text-base"
-      style={{ backgroundColor: INTRO_BACKGROUND }}
+      className="fixed inset-0 z-[20000] flex items-center justify-center bg-surface px-6 text-primary"
     >
       <div
         ref={copyFrameRef}
         aria-hidden="true"
-        className="relative inline-flex items-baseline whitespace-nowrap font-sans text-[clamp(2.5rem,7vw,5rem)] font-normal leading-none tracking-[-0.05em] text-base"
+        className="relative inline-flex items-baseline whitespace-nowrap font-sans text-[clamp(2.5rem,7vw,5rem)] font-normal leading-none tracking-[-0.05em] text-primary"
       >
         <span ref={hiRef}>Hi</span>
         <span
