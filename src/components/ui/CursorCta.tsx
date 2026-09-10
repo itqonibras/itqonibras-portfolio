@@ -11,6 +11,7 @@ type CursorCtaProps = {
   label: string;
   ariaLabel?: string;
   className?: string;
+  hitAreaClassName?: string;
   target?: "_blank";
   rel?: string;
   showIcon?: boolean;
@@ -22,6 +23,7 @@ export function CursorCta({
   label,
   ariaLabel,
   className = "",
+  hitAreaClassName = "-m-2 p-2",
   target,
   rel,
   showIcon = true,
@@ -125,7 +127,7 @@ export function CursorCta({
       download={download}
       aria-label={ariaLabel ?? label}
       data-cursor-target=""
-      className={`-m-2 inline-flex items-center p-2 text-base text-primary no-underline ${className}`}
+      className={`${hitAreaClassName} inline-flex items-center text-base text-primary no-underline ${className}`}
     >
       <span
         ref={contentRef}

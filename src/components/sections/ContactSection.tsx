@@ -166,6 +166,7 @@ export function ContactSection() {
               href={`mailto:${contactDetails.email}`}
               label={contactDetails.email}
               showIcon={false}
+              hitAreaClassName="-mx-3 -my-2 px-3 py-2"
               className="justify-self-start"
             />
             <CursorCta
@@ -174,6 +175,7 @@ export function ContactSection() {
               target="_blank"
               rel="noopener noreferrer"
               showIcon={false}
+              hitAreaClassName="-mx-3 -my-2 px-3 py-2"
               className="justify-self-center"
             />
             <CursorCta
@@ -181,6 +183,7 @@ export function ContactSection() {
               label="Download Resume"
               download
               showIcon={false}
+              hitAreaClassName="-mx-3 -my-2 px-3 py-2"
               className="justify-self-end"
             />
           </div>
