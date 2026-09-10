@@ -127,7 +127,7 @@ export function WorkSection() {
       ref={sectionRef}
       id="work"
       data-navbar-bg="#f3efe8"
-      className="relative flex min-h-screen items-center bg-surface px-6 pb-16 pt-28 max-[700px]:px-4"
+      className="relative flex min-h-screen items-center bg-base px-6 pb-16 pt-28 max-[700px]:px-4"
       aria-labelledby="work-title"
     >
       <div

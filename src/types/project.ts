@@ -4,8 +4,8 @@ export interface Project {
   description: string;
   shortDescription: string;
   role: string;
-  year: string;
-  technologies: string[];
+  year?: string;
+  technologies?: string[];
   previewImages: string[];
   liveUrl?: string;
   href?: string;
