@@ -39,6 +39,12 @@ const CAPSULE_PROJECT_MORPH_DURATION = 0.58;
 const CAPSULE_PROJECT_CONTENT_DURATION = 0.48;
 const CAPSULE_PROJECT_SLIDESHOW_HOLD = 2600;
 const CAPSULE_PROJECT_SLIDESHOW_DURATION = 0.55;
+const PROJECT_VIEW_OUTLINE_SIZE = 48;
+const PROJECT_VIEW_CIRCLE_OPACITY = 0.72;
+const PROJECT_VIEW_CIRCLE_FOLLOW_DURATION = 0.25;
+const PROJECT_VIEW_LABEL_FOLLOW_DURATION = 0.18;
+const PROJECT_VIEW_START_SCALE = 0.78;
+const PROJECT_VIEW_ENTER_DURATION = 0.32;
 
 type SurfaceMode = "hidden" | "compact" | "expanded";
 type SurfaceGeometry = {
@@ -115,6 +121,8 @@ export function CustomCursor() {
   const dotRef = useRef<HTMLDivElement>(null);
   const followerGroupRef = useRef<HTMLDivElement>(null);
   const followerRef = useRef<HTMLDivElement>(null);
+  const projectViewCircleRef = useRef<HTMLDivElement>(null);
+  const projectViewLabelRef = useRef<HTMLSpanElement>(null);
   const capsuleRef = useRef<HTMLDivElement>(null);
   const capsuleLabelRef = useRef<HTMLSpanElement>(null);
   const capsuleCompactContentRef = useRef<HTMLSpanElement>(null);
@@ -131,6 +139,8 @@ export function CustomCursor() {
     const dot = dotRef.current;
     const followerGroup = followerGroupRef.current;
     const follower = followerRef.current;
+    const projectViewCircle = projectViewCircleRef.current;
+    const projectViewLabel = projectViewLabelRef.current;
     const capsule = capsuleRef.current;
     const capsuleLabel = capsuleLabelRef.current;
     const capsuleCompactContent = capsuleCompactContentRef.current;
@@ -147,6 +157,8 @@ export function CustomCursor() {
       !dot ||
       !followerGroup ||
       !follower ||
+      !projectViewCircle ||
+      !projectViewLabel ||
       !capsule ||
       !capsuleLabel ||
       !capsuleCompactContent ||
@@ -188,6 +200,8 @@ export function CustomCursor() {
     let activeCopyTarget: Element | null = null;
     let activeCapsule: Element | null = null;
     let activeCapsuleGroup: string | null = null;
+    let activeProjectView: Project | null = null;
+    let projectViewTransition: gsap.core.Timeline | null = null;
     let surfaceMode: SurfaceMode = "hidden";
     let isVisible = false;
     let layoutFrame: number | null = null;
@@ -242,6 +256,14 @@ export function CustomCursor() {
       opacity: 0,
       scale: CAPSULE_START_SCALE,
     });
+    gsap.set([projectViewCircle, projectViewLabel], {
+      x: pointerX,
+      y: pointerY,
+      xPercent: -50,
+      yPercent: -50,
+      opacity: 0,
+      scale: PROJECT_VIEW_START_SCALE,
+    });
     gsap.set(capsuleProjectViewport, { autoAlpha: 0, display: "none" });
     gsap.set([capsuleProjectLayerA, capsuleProjectLayerB], {
       opacity: 0,
@@ -283,6 +305,22 @@ export function CustomCursor() {
     });
     let capsuleY = gsap.quickTo(capsule, "y", {
       duration: CAPSULE_FOLLOW_DURATION,
+      ease: "power3.out",
+    });
+    const projectViewCircleX = gsap.quickTo(projectViewCircle, "x", {
+      duration: PROJECT_VIEW_CIRCLE_FOLLOW_DURATION,
+      ease: "power3.out",
+    });
+    const projectViewCircleY = gsap.quickTo(projectViewCircle, "y", {
+      duration: PROJECT_VIEW_CIRCLE_FOLLOW_DURATION,
+      ease: "power3.out",
+    });
+    const projectViewLabelX = gsap.quickTo(projectViewLabel, "x", {
+      duration: PROJECT_VIEW_LABEL_FOLLOW_DURATION,
+      ease: "power3.out",
+    });
+    const projectViewLabelY = gsap.quickTo(projectViewLabel, "y", {
+      duration: PROJECT_VIEW_LABEL_FOLLOW_DURATION,
       ease: "power3.out",
     });
 
@@ -441,6 +479,92 @@ export function CustomCursor() {
       followerTargetGeometry = getFollowerTargetGeometry(target);
       applyFollowerMorph();
       followerMorph.play();
+    };
+
+    const projectViewFollowerGeometry: FollowerGeometry = {
+      width: PROJECT_VIEW_OUTLINE_SIZE,
+      height: PROJECT_VIEW_OUTLINE_SIZE,
+      borderRadius: PROJECT_VIEW_OUTLINE_SIZE / 2,
+    };
+
+    const setProjectViewState = (project: Project | null) => {
+      const nextProject = project?.liveUrl ? project : null;
+
+      if (nextProject?.id === activeProjectView?.id) {
+        return;
+      }
+
+      const hadProjectView = activeProjectView !== null;
+      activeProjectView = nextProject;
+      projectViewTransition?.kill();
+
+      if (nextProject) {
+        followerTargetGeometry = projectViewFollowerGeometry;
+        applyFollowerMorph();
+        followerMorph.play();
+
+        if (!hadProjectView) {
+          gsap.set([projectViewCircle, projectViewLabel], {
+            x: pointerX,
+            y: pointerY,
+            opacity: 0,
+            scale: PROJECT_VIEW_START_SCALE,
+          });
+        }
+
+        projectViewTransition = gsap
+      .timeline()
+      .to(projectViewCircle, {
+        opacity: PROJECT_VIEW_CIRCLE_OPACITY,
+            scale: 1,
+            duration: PROJECT_VIEW_ENTER_DURATION,
+            ease: "power3.out",
+            overwrite: "auto",
+          })
+          .to(
+            projectViewLabel,
+            {
+              opacity: 1,
+              scale: 1,
+              duration: 0.24,
+              ease: "power3.out",
+              overwrite: "auto",
+            },
+            0.04,
+          );
+        return;
+      }
+
+      projectViewTransition = gsap
+        .timeline()
+        .to(
+          projectViewLabel,
+          {
+            opacity: 0,
+            scale: PROJECT_VIEW_START_SCALE,
+            duration: 0.2,
+            ease: "power2.out",
+            overwrite: "auto",
+          },
+          0,
+        )
+        .to(
+          projectViewCircle,
+          {
+            opacity: 0,
+            scale: PROJECT_VIEW_START_SCALE,
+            duration: 0.24,
+            ease: "power2.out",
+            overwrite: "auto",
+          },
+          0,
+        );
+
+      if (activeTarget) {
+        morphFollowerShape(activeTarget);
+      } else {
+        resetFollowerShape();
+      }
     };
 
     const setSurfaceMode = (nextMode: SurfaceMode) => {
@@ -1109,11 +1233,13 @@ export function CustomCursor() {
           ? getCapsuleInGroupAtPoint(activeCapsuleGroup, pointerX, pointerY)
           : null);
       const copyTarget = copy && target && copy.contains(target) ? target : null;
+      const project = getProjectByElement(projectTarget);
 
       setActiveTarget(target);
       setActiveCopy(copy, copyTarget);
       setActiveCapsule(capsule);
-      setActiveProject(getProjectByElement(projectTarget));
+      setActiveProject(project);
+      setProjectViewState(project);
     };
 
     const scheduleLayoutUpdate = () => {
@@ -1139,6 +1265,7 @@ export function CustomCursor() {
       setActiveTarget(null);
       setActiveCopy(null, null);
       setActiveCapsule(null);
+      setProjectViewState(null);
       gsap.to([dot, follower], {
         opacity: 0,
         duration: 0.12,
@@ -1177,6 +1304,12 @@ export function CustomCursor() {
         capsuleX(pointerX);
         capsuleY(pointerY);
       }
+      if (activeProjectView) {
+        projectViewCircleX(pointerX);
+        projectViewCircleY(pointerY);
+        projectViewLabelX(pointerX);
+        projectViewLabelY(pointerY);
+      }
       syncHoverState(event.target);
       updateSurfacePosition();
     };
@@ -1192,6 +1325,12 @@ export function CustomCursor() {
       if (activeCapsule) {
         capsuleX(pointerX);
         capsuleY(pointerY);
+      }
+      if (activeProjectView) {
+        projectViewCircleX(pointerX);
+        projectViewCircleY(pointerY);
+        projectViewLabelX(pointerX);
+        projectViewLabelY(pointerY);
       }
       syncHoverState(event.target);
       updateSurfacePosition();
@@ -1234,6 +1373,7 @@ export function CustomCursor() {
       capsuleTransition?.kill();
       projectGeometryTransition?.kill();
       projectTransition?.kill();
+      projectViewTransition?.kill();
       stopProjectSlideshow();
       followerMorph.kill();
       gsap.killTweensOf(dot);
@@ -1248,6 +1388,8 @@ export function CustomCursor() {
       gsap.killTweensOf(expandedContent);
       gsap.killTweensOf(capsuleProjectViewport);
       gsap.killTweensOf([projectLayerA.root, projectLayerB.root]);
+      gsap.killTweensOf(projectViewCircle);
+      gsap.killTweensOf(projectViewLabel);
     };
   }, []);
 
@@ -1341,6 +1483,19 @@ export function CustomCursor() {
           </div>
         </div>
       </div>
+      <div
+        ref={projectViewCircleRef}
+        aria-hidden="true"
+        className="pointer-events-none fixed left-0 top-0 z-10001 h-12 w-12 rounded-full opacity-0"
+        style={{ backgroundColor: "#9A7150" }}
+      />
+      <span
+        ref={projectViewLabelRef}
+        aria-hidden="true"
+        className="pointer-events-none fixed left-0 top-0 z-10003 font-sans text-[12px] font-semibold leading-none tracking-[0.08em] text-base opacity-0"
+      >
+        View
+      </span>
       <div
         ref={dotRef}
         aria-hidden="true"

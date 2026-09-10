@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import type { ReactNode } from "react";
+import { IntroLoader } from "@/components/layout/IntroLoader";
 import { CustomCursor } from "@/components/ui/custom-cursor";
 import { SmoothScroll } from "@/components/layout/SmoothScroll";
 import "./globals.css";
@@ -22,15 +23,55 @@ const switzer = localFont({
   display: "swap",
 });
 
+const siteUrl =
+  process.env.NEXT_PUBLIC_SITE_URL?.trim() || "http://localhost:3000";
+const hasConfiguredSiteUrl = Boolean(process.env.NEXT_PUBLIC_SITE_URL?.trim());
+
 export const metadata: Metadata = {
-  title: "Itqon Ibras — Portfolio",
-  description: "Portfolio pribadi Itqon Ibras.",
+  metadataBase: new URL(siteUrl),
+  title: {
+    default: "Nibras Itqon Ihsani — Software Engineer",
+    template: "%s — Nibras Itqon Ihsani",
+  },
+  description:
+    "Software engineer and fullstack developer building thoughtful digital products with a focus on clarity, craft, and experience.",
+  creator: "Nibras Itqon Ihsani",
+  authors: [{ name: "Nibras Itqon Ihsani" }],
+  alternates: hasConfiguredSiteUrl ? { canonical: "/" } : undefined,
+  robots: {
+    index: true,
+    follow: true,
+  },
+  openGraph: {
+    type: "website",
+    title: "Nibras Itqon Ihsani — Software Engineer",
+    description:
+      "Software engineer and fullstack developer building thoughtful digital products with a focus on clarity, craft, and experience.",
+    siteName: "Nibras Itqon Ihsani",
+    url: hasConfiguredSiteUrl ? "/" : undefined,
+    images: [
+      {
+        url: "/opengraph-image",
+        width: 1200,
+        height: 630,
+        alt: "Nibras Itqon Ihsani — Software Engineer",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Nibras Itqon Ihsani — Software Engineer",
+    description:
+      "Software engineer and fullstack developer building thoughtful digital products with a focus on clarity, craft, and experience.",
+    images: ["/opengraph-image"],
+  },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="id" className={switzer.variable}>
       <body className="bg-base font-sans text-primary">
+        <IntroLoader />
         <SmoothScroll />
         {children}
         <CustomCursor />

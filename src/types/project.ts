@@ -7,5 +7,6 @@ export interface Project {
   year: string;
   technologies: string[];
   previewImages: string[];
+  liveUrl?: string;
   href?: string;
 }

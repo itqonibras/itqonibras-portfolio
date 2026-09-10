@@ -30,6 +30,18 @@ export function SmoothScroll() {
     });
     setLenisInstance(lenis);
 
+    const handleIntroComplete = () => {
+      lenis.scrollTo(0, { immediate: true, force: true });
+      lenis.start();
+      ScrollTrigger.refresh();
+    };
+    const isIntroLoading =
+      document.documentElement.dataset.introLoading === "true";
+
+    if (isIntroLoading) {
+      lenis.stop();
+    }
+
     const handleLenisScroll = (instance: Lenis) => {
       ScrollTrigger.update();
       window.dispatchEvent(
@@ -46,12 +58,17 @@ export function SmoothScroll() {
     };
 
     lenis.on("scroll", handleLenisScroll);
+    document.addEventListener("portfolio:intro-complete", handleIntroComplete);
     gsap.ticker.add(updateLenis);
     gsap.ticker.lagSmoothing(0);
     ScrollTrigger.refresh();
 
     return () => {
       lenis.off("scroll", handleLenisScroll);
+      document.removeEventListener(
+        "portfolio:intro-complete",
+        handleIntroComplete,
+      );
       gsap.ticker.remove(updateLenis);
       lenis.destroy();
       setLenisInstance(null);

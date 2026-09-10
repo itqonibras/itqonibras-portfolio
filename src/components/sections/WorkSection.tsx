@@ -163,6 +163,7 @@ export function WorkSection() {
                 className="m-0 grid min-w-full list-none grid-cols-3 p-0 max-[900px]:min-w-[48rem] max-[700px]:min-w-0 max-[700px]:grid-cols-1"
               >
               {selectedProjects.map((project, index) => {
+                const projectHref = project.liveUrl ?? project.href;
                 const content = (
                   <article className="relative h-72 p-8 max-[700px]:px-6">
                     <div
@@ -200,11 +201,13 @@ export function WorkSection() {
                         className="absolute inset-y-8 left-0 w-px bg-border max-[700px]:inset-x-0 max-[700px]:bottom-auto max-[700px]:top-0 max-[700px]:h-px max-[700px]:w-auto"
                       />
                     ) : null}
-                    {project.href ? (
+                    {projectHref ? (
                       <a
-                        href={project.href}
+                        href={projectHref}
                         aria-label={`Lihat project ${project.title}`}
                         className="block h-full no-underline"
+                        target={project.liveUrl ? "_blank" : undefined}
+                        rel={project.liveUrl ? "noopener noreferrer" : undefined}
                       >
                         {content}
                       </a>

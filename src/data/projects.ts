@@ -20,6 +20,7 @@ export const selectedProjects: Project[] = [
     year: "2025",
     technologies: ["Research", "UI Design"],
     previewImages: ["/images/nibras-potrait.png"],
+    liveUrl: "https://example.com/project-two",
   },
   {
     id: "project-three",
@@ -30,5 +31,6 @@ export const selectedProjects: Project[] = [
     year: "2025",
     technologies: ["React", "CSS"],
     previewImages: ["/images/nibras-potrait.png"],
+    liveUrl: "https://example.com/project-three",
   },
 ];
