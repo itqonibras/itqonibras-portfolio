@@ -184,6 +184,9 @@ export function AboutSection() {
         </div>
         <div
           ref={headingZoneRef}
+          data-cursor-capsule=""
+          data-cursor-capsule-group="about"
+          data-cursor-label="About Me"
           className="relative -mx-6 w-[calc(100%+3rem)] max-[700px]:-mx-4 max-[700px]:w-[calc(100%+2rem)]"
         >
           <div ref={headingMotionRef} className="mx-auto w-full max-w-3xl">
@@ -199,6 +202,9 @@ export function AboutSection() {
         </div>
         <div
           ref={paragraphZoneRef}
+          data-cursor-capsule=""
+          data-cursor-capsule-group="about"
+          data-cursor-label="About Me"
           className="relative -mx-6 mt-6 w-[calc(100%+3rem)] max-[700px]:-mx-4 max-[700px]:w-[calc(100%+2rem)]"
         >
           <div ref={paragraphMotionRef} className="mx-auto w-full max-w-3xl">

@@ -26,6 +26,9 @@ const SURFACE_POP_IN_OVERSHOOT_SCALE = 1.06;
 const SURFACE_POP_IN_GROW_DURATION = 0.56;
 const SURFACE_POP_IN_SETTLE_DURATION = 0.16;
 const SURFACE_MORPH_DURATION = 0.68;
+const CAPSULE_FOLLOW_DURATION = 0.28;
+const CAPSULE_ENTER_DURATION = 0.38;
+const CAPSULE_START_SCALE = 0.72;
 
 type SurfaceMode = "hidden" | "compact" | "expanded";
 type SurfaceGeometry = {
@@ -60,10 +63,16 @@ function getCursorCopy(value: EventTarget | null): Element | null {
   return getClosestElement(value, "[data-cursor-copy]");
 }
 
+function getCursorCapsule(value: EventTarget | null): Element | null {
+  return getClosestElement(value, "[data-cursor-capsule]");
+}
+
 export function CustomCursor() {
   const dotRef = useRef<HTMLDivElement>(null);
   const followerGroupRef = useRef<HTMLDivElement>(null);
   const followerRef = useRef<HTMLDivElement>(null);
+  const capsuleRef = useRef<HTMLDivElement>(null);
+  const capsuleLabelRef = useRef<HTMLSpanElement>(null);
   const surfaceRef = useRef<HTMLDivElement>(null);
   const compactContentRef = useRef<HTMLSpanElement>(null);
   const expandedContentRef = useRef<HTMLSpanElement>(null);
@@ -74,6 +83,8 @@ export function CustomCursor() {
     const dot = dotRef.current;
     const followerGroup = followerGroupRef.current;
     const follower = followerRef.current;
+    const capsule = capsuleRef.current;
+    const capsuleLabel = capsuleLabelRef.current;
     const surface = surfaceRef.current;
     const compactContent = compactContentRef.current;
     const expandedContent = expandedContentRef.current;
@@ -84,6 +95,8 @@ export function CustomCursor() {
       !dot ||
       !followerGroup ||
       !follower ||
+      !capsule ||
+      !capsuleLabel ||
       !surface ||
       !compactContent ||
       !expandedContent ||
@@ -110,10 +123,13 @@ export function CustomCursor() {
     let activeTarget: Element | null = null;
     let activeCopy: Element | null = null;
     let activeCopyTarget: Element | null = null;
+    let activeCapsule: Element | null = null;
+    let activeCapsuleGroup: string | null = null;
     let surfaceMode: SurfaceMode = "hidden";
     let isVisible = false;
     let layoutFrame: number | null = null;
     let surfaceTransition: gsap.core.Timeline | null = null;
+    let capsuleTransition: gsap.core.Timeline | null = null;
     let followerTargetGeometry: FollowerGeometry = {
       width: DEFAULT_FOLLOWER_SIZE,
       height: DEFAULT_FOLLOWER_SIZE,
@@ -140,6 +156,14 @@ export function CustomCursor() {
       width: DEFAULT_FOLLOWER_SIZE,
       height: DEFAULT_FOLLOWER_SIZE,
       borderRadius: `${DEFAULT_FOLLOWER_RADIUS}px`,
+    });
+    gsap.set(capsule, {
+      x: pointerX,
+      y: pointerY,
+      xPercent: 0,
+      yPercent: 0,
+      opacity: 0,
+      scale: CAPSULE_START_SCALE,
     });
     gsap.set(surface, {
       x: -SURFACE_COMPACT_WIDTH - SURFACE_OFFSET_X,
@@ -169,6 +193,14 @@ export function CustomCursor() {
     });
     const followerY = gsap.quickTo(followerGroup, "y", {
       duration: 0.42,
+      ease: "power3.out",
+    });
+    let capsuleX = gsap.quickTo(capsule, "x", {
+      duration: CAPSULE_FOLLOW_DURATION,
+      ease: "power3.out",
+    });
+    let capsuleY = gsap.quickTo(capsule, "y", {
+      duration: CAPSULE_FOLLOW_DURATION,
       ease: "power3.out",
     });
 
@@ -519,6 +551,122 @@ export function CustomCursor() {
       surfaceTransition = timeline;
     };
 
+    const setActiveCapsule = (nextCapsule: Element | null) => {
+      const nextCapsuleGroup = nextCapsule?.getAttribute(
+        "data-cursor-capsule-group",
+      );
+      const isSameCapsuleGroup =
+        activeCapsule &&
+        nextCapsule &&
+        nextCapsuleGroup &&
+        nextCapsuleGroup === activeCapsuleGroup;
+
+      if (nextCapsule === activeCapsule) {
+        return;
+      }
+
+      if (isSameCapsuleGroup) {
+        activeCapsule = nextCapsule;
+        const label = nextCapsule.getAttribute("data-cursor-label") ?? "";
+        if (capsuleLabel.textContent !== label) {
+          capsuleLabel.textContent = label;
+        }
+        return;
+      }
+
+      const previousCapsule = activeCapsule;
+      activeCapsule = nextCapsule;
+      activeCapsuleGroup = nextCapsuleGroup ?? null;
+      capsuleTransition?.kill();
+
+      if (!nextCapsule) {
+        capsuleTransition = gsap.timeline().to(capsule, {
+          opacity: 0,
+          scale: CAPSULE_START_SCALE,
+          duration: 0.22,
+          ease: "power2.out",
+          overwrite: "auto",
+        });
+        return;
+      }
+
+      const label = nextCapsule.getAttribute("data-cursor-label") ?? "";
+      capsuleLabel.textContent = label;
+
+      if (!previousCapsule) {
+        gsap.killTweensOf(capsule, "x");
+        gsap.killTweensOf(capsule, "y");
+        capsuleX = gsap.quickTo(capsule, "x", {
+          duration: CAPSULE_FOLLOW_DURATION,
+          ease: "power3.out",
+        });
+        capsuleY = gsap.quickTo(capsule, "y", {
+          duration: CAPSULE_FOLLOW_DURATION,
+          ease: "power3.out",
+        });
+        gsap.set(capsule, {
+          x: pointerX,
+          y: pointerY,
+          opacity: 0,
+          scale: CAPSULE_START_SCALE,
+        });
+      }
+
+      capsuleTransition = gsap.timeline().to(capsule, {
+        opacity: 1,
+        scale: 1,
+        duration: CAPSULE_ENTER_DURATION,
+        ease: "power3.out",
+        overwrite: "auto",
+      });
+    };
+
+    const getCapsuleInGroupAtPoint = (
+      group: string,
+      x: number,
+      y: number,
+    ): Element | null => {
+      const members = Array.from(
+        document.querySelectorAll<HTMLElement>("[data-cursor-capsule]"),
+      ).filter(
+        (member) =>
+          member.getAttribute("data-cursor-capsule-group") === group,
+      );
+
+      if (members.length === 0) {
+        return null;
+      }
+
+      const bounds = members.map((member) => member.getBoundingClientRect());
+      const groupBounds = {
+        left: Math.min(...bounds.map((bound) => bound.left)),
+        right: Math.max(...bounds.map((bound) => bound.right)),
+        top: Math.min(...bounds.map((bound) => bound.top)),
+        bottom: Math.max(...bounds.map((bound) => bound.bottom)),
+      };
+
+      if (
+        x < groupBounds.left ||
+        x > groupBounds.right ||
+        y < groupBounds.top ||
+        y > groupBounds.bottom
+      ) {
+        return null;
+      }
+
+      return (
+        members.find((member) => {
+          const bound = member.getBoundingClientRect();
+          return (
+            x >= bound.left &&
+            x <= bound.right &&
+            y >= bound.top &&
+            y <= bound.bottom
+          );
+        }) ?? members[0]
+      );
+    };
+
     const setActiveCopy = (
       copy: Element | null,
       copyTarget: Element | null,
@@ -563,10 +711,17 @@ export function CustomCursor() {
     const syncHoverState = (value: EventTarget | null) => {
       const target = getCursorTarget(value);
       const copy = getCursorCopy(value);
+      const directCapsule = getCursorCapsule(value);
+      const capsule =
+        directCapsule ??
+        (activeCapsuleGroup
+          ? getCapsuleInGroupAtPoint(activeCapsuleGroup, pointerX, pointerY)
+          : null);
       const copyTarget = copy && target && copy.contains(target) ? target : null;
 
       setActiveTarget(target);
       setActiveCopy(copy, copyTarget);
+      setActiveCapsule(capsule);
     };
 
     const scheduleLayoutUpdate = () => {
@@ -591,6 +746,7 @@ export function CustomCursor() {
       hasPointerPosition = false;
       setActiveTarget(null);
       setActiveCopy(null, null);
+      setActiveCapsule(null);
       gsap.to([dot, follower], {
         opacity: 0,
         duration: 0.12,
@@ -625,6 +781,10 @@ export function CustomCursor() {
       dotY(pointerY);
       followerX(pointerX);
       followerY(pointerY);
+      if (activeCapsule) {
+        capsuleX(pointerX);
+        capsuleY(pointerY);
+      }
       syncHoverState(event.target);
       updateSurfacePosition();
     };
@@ -637,6 +797,10 @@ export function CustomCursor() {
       pointerX = event.clientX;
       pointerY = event.clientY;
       setInitialPointerPosition();
+      if (activeCapsule) {
+        capsuleX(pointerX);
+        capsuleY(pointerY);
+      }
       syncHoverState(event.target);
       updateSurfacePosition();
     };
@@ -646,6 +810,8 @@ export function CustomCursor() {
         return;
       }
 
+      pointerX = event.clientX;
+      pointerY = event.clientY;
       syncHoverState(event.relatedTarget);
     };
 
@@ -673,10 +839,13 @@ export function CustomCursor() {
       }
 
       surfaceTransition?.kill();
+      capsuleTransition?.kill();
       followerMorph.kill();
       gsap.killTweensOf(dot);
       gsap.killTweensOf(followerGroup);
       gsap.killTweensOf(follower);
+      gsap.killTweensOf(capsule);
+      gsap.killTweensOf(capsuleLabel);
       gsap.killTweensOf(followerMorphProgress);
       gsap.killTweensOf(surface);
       gsap.killTweensOf(compactContent);
@@ -686,6 +855,13 @@ export function CustomCursor() {
 
   return (
     <>
+      <div
+        ref={capsuleRef}
+        aria-hidden="true"
+        className="pointer-events-none fixed left-0 top-0 z-10000 origin-top-left rounded-full bg-white px-5 py-3 font-sans text-[18px] font-medium leading-none tracking-[-0.02em] text-foreground opacity-0 shadow-none"
+      >
+        <span ref={capsuleLabelRef} className="whitespace-nowrap" />
+      </div>
       <div
         ref={dotRef}
         aria-hidden="true"
