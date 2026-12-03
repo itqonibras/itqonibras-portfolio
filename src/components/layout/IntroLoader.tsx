@@ -7,17 +7,6 @@ import { getLenisInstance } from "@/lib/lenis";
 
 const INTRO_EXIT_DURATION = 0.9;
 const INTRO_TEXT_HOLD = 1.5;
-const MOBILE_VIEWPORT_MAX_WIDTH = 768;
-const MOBILE_VIEWPORT_MIN_ASPECT_RATIO = 1.15;
-
-type IntroState = "checking" | "unsupported" | "intro" | "ready";
-
-function isUnsupportedViewport() {
-  return (
-    window.innerWidth < MOBILE_VIEWPORT_MAX_WIDTH &&
-    window.innerHeight > window.innerWidth * MOBILE_VIEWPORT_MIN_ASPECT_RATIO
-  );
-}
 
 export function IntroLoader() {
   const overlayRef = useRef<HTMLDivElement>(null);
@@ -25,7 +14,6 @@ export function IntroLoader() {
   const hiRef = useRef<HTMLSpanElement>(null);
   const remainderClipRef = useRef<HTMLSpanElement>(null);
   const remainderRef = useRef<HTMLSpanElement>(null);
-  const blockerRef = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
     const overlay = overlayRef.current;
@@ -33,13 +21,11 @@ export function IntroLoader() {
     const hi = hiRef.current;
     const remainderClip = remainderClipRef.current;
     const remainder = remainderRef.current;
-    const blocker = blockerRef.current;
 
-    if (!overlay || !copyFrame || !hi || !remainderClip || !remainder || !blocker) {
+    if (!overlay || !copyFrame || !hi || !remainderClip || !remainder) {
       return;
     }
 
-    let state: IntroState = "checking";
     let isCancelled = false;
     let isScrollLocked = false;
     let introTimeline: gsap.core.Timeline | null = null;
@@ -103,24 +89,6 @@ export function IntroLoader() {
       document.dispatchEvent(new CustomEvent("portfolio:intro-complete"));
     };
 
-    const showOverlay = () => {
-      gsap.set(overlay, {
-        autoAlpha: 1,
-        pointerEvents: "auto",
-        yPercent: 0,
-      });
-    };
-
-    const showBlocker = () => {
-      introTimeline?.kill();
-      introTimeline = null;
-      state = "unsupported";
-      lockScroll();
-      showOverlay();
-      gsap.set(copyFrame, { display: "none" });
-      gsap.set(blocker, { display: "flex", autoAlpha: 1 });
-    };
-
     const measureAndPrepareIntro = () => {
       const hiWidth = hi.getBoundingClientRect().width;
       const remainderWidth = remainder.getBoundingClientRect().width;
@@ -154,7 +122,6 @@ export function IntroLoader() {
         height: lineHeight,
       });
       gsap.set(remainder, { display: "inline-block" });
-      gsap.set(blocker, { display: "none", autoAlpha: 0 });
 
       return {
         prefersReducedMotion,
@@ -163,18 +130,17 @@ export function IntroLoader() {
     };
 
     const finishIntro = () => {
-      if (isCancelled || state !== "intro") {
+      if (isCancelled) {
         return;
       }
 
-      state = "ready";
       unlockScroll();
       overlay.style.pointerEvents = "none";
       overlay.style.visibility = "hidden";
     };
 
     const startIntroTimeline = () => {
-      if (isCancelled || state !== "intro") {
+      if (isCancelled) {
         return;
       }
 
@@ -222,60 +188,25 @@ export function IntroLoader() {
         });
     };
 
-    const runIntro = () => {
-      if (isCancelled || state === "intro") {
-        return;
-      }
-
-      state = "intro";
-      lockScroll();
-      resetScrollPosition();
-      showOverlay();
-      gsap.set(hi, { opacity: 0 });
-      gsap.set(blocker, { display: "none", autoAlpha: 0 });
-
-      if (document.fonts?.ready) {
-        void document.fonts.ready.then(startIntroTimeline);
-      } else {
-        startIntroTimeline();
-      }
-    };
-
-    const evaluateViewport = () => {
-      if (isUnsupportedViewport()) {
-        if (state !== "unsupported") {
-          showBlocker();
-        }
-        return;
-      }
-
-      if (state === "checking" || state === "unsupported") {
-        runIntro();
-      }
-    };
-
-    const handleResize = () => {
-      const unsupported = isUnsupportedViewport();
-
-      if (unsupported && state !== "unsupported") {
-        showBlocker();
-        return;
-      }
-
-      if (!unsupported && state === "unsupported") {
-        runIntro();
-      }
-    };
-
     document.documentElement.dataset.introLoading = "true";
     lockScroll();
-    evaluateViewport();
-    window.addEventListener("resize", handleResize);
+    resetScrollPosition();
+    gsap.set(overlay, {
+      autoAlpha: 1,
+      pointerEvents: "auto",
+      yPercent: 0,
+    });
+    gsap.set(hi, { opacity: 0 });
+
+    if (document.fonts?.ready) {
+      void document.fonts.ready.then(startIntroTimeline);
+    } else {
+      startIntroTimeline();
+    }
 
     return () => {
       isCancelled = true;
       introTimeline?.kill();
-      window.removeEventListener("resize", handleResize);
       unlockScroll();
       overlay.style.pointerEvents = "none";
       overlay.style.visibility = "hidden";
@@ -290,7 +221,7 @@ export function IntroLoader() {
       <div
         ref={copyFrameRef}
         aria-hidden="true"
-        className="relative inline-flex items-baseline whitespace-nowrap font-sans text-[clamp(2.5rem,7vw,5rem)] font-normal leading-none tracking-[-0.05em] text-primary"
+        className="relative inline-flex items-baseline whitespace-nowrap font-sans text-[clamp(2rem,8vw,5rem)] font-normal leading-none tracking-[-0.05em] text-primary"
       >
         <span ref={hiRef}>Hi</span>
         <span
@@ -301,25 +232,6 @@ export function IntroLoader() {
             , I&apos;m Nibras
           </span>
         </span>
-      </div>
-      <div
-        ref={blockerRef}
-        role="status"
-        aria-labelledby="viewport-blocker-title"
-        className="hidden max-w-md flex-col items-center text-center"
-      >
-        <p
-          id="viewport-blocker-title"
-          className="m-0 text-[clamp(2rem,7vw,3.5rem)] font-normal leading-[1.05] tracking-[-0.04em]"
-        >
-          Best viewed on a larger screen.
-        </p>
-        <p className="m-0 mt-5 max-w-sm text-[1.05rem] leading-relaxed text-secondary">
-          This portfolio is currently designed for desktop.
-        </p>
-        <p className="m-0 mt-1 text-[1.05rem] leading-relaxed text-secondary">
-          Please visit again from a laptop or desktop.
-        </p>
       </div>
     </div>
   );

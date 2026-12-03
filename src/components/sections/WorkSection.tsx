@@ -1,10 +1,12 @@
 "use client";
 
+import { CursorCta } from "@/components/ui/CursorCta";
 import { selectedProjects } from "@/data/projects";
 import { socialLinks } from "@/data/social";
-import { CursorCta } from "@/components/ui/CursorCta";
+import { ArrowSquareOutIcon } from "@phosphor-icons/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import Image from "next/image";
 import {
   useLayoutEffect,
   useRef,
@@ -33,7 +35,8 @@ export function WorkSection() {
 
     gsap.registerPlugin(ScrollTrigger);
 
-    const context = gsap.context(() => {
+    const mm = gsap.matchMedia();
+    mm.add("(min-width: 1024px)", () => {
       gsap.fromTo(
         headingMotion,
         { y: 96, opacity: 0 },
@@ -50,9 +53,27 @@ export function WorkSection() {
           },
         },
       );
-    }, section);
+    });
+    mm.add("(max-width: 1023px)", () => {
+      gsap.fromTo(
+        headingMotion,
+        { y: 28, opacity: 0 },
+        {
+          y: 0,
+          opacity: 1,
+          duration: 0.7,
+          ease: "none",
+          scrollTrigger: {
+            trigger: section,
+            start: "top 92%",
+            end: "top 45%",
+            scrub: 0.4,
+          },
+        },
+      );
+    });
 
-    return () => context.revert();
+    return () => mm.revert();
   }, []);
 
   useLayoutEffect(() => {
@@ -87,7 +108,7 @@ export function WorkSection() {
   ) => {
     if (
       (event.pointerType !== "mouse" && event.pointerType !== "pen") ||
-      window.innerWidth <= 700
+      window.innerWidth < 1024
     ) {
       return;
     }
@@ -102,7 +123,7 @@ export function WorkSection() {
       ref={sectionRef}
       id="work"
       data-navbar-bg="#f3efe8"
-      className="relative flex min-h-screen items-center bg-base px-6 pb-16 pt-28 max-[700px]:px-4"
+      className="relative flex min-h-0 flex-col items-center justify-center bg-base px-5 pb-20 pt-12 sm:px-6 sm:pb-24 sm:pt-14 lg:min-h-screen lg:flex-row lg:pb-16 lg:pt-28"
       aria-labelledby="work-title"
     >
       <div
@@ -111,16 +132,14 @@ export function WorkSection() {
         data-cursor-capsule-group="work-intro"
         data-cursor-label="Explore a Project"
       >
-        <div
-          className="relative -mx-6 mb-16 w-[calc(100%+3rem)] max-[700px]:-mx-4 max-[700px]:mb-10 max-[700px]:w-[calc(100%+2rem)]"
-        >
+        <div className="relative mb-10 w-full sm:mb-12 lg:-mx-6 lg:mb-16 lg:w-[calc(100%+3rem)]">
           <div
             ref={headingMotionRef}
-            className="mx-auto w-full max-w-3xl origin-center text-center will-change-transform"
+            className="mx-auto w-full max-w-3xl origin-center text-left sm:text-center will-change-transform"
           >
             <h2
               id="work-title"
-              className="mx-auto m-0 max-w-[38rem] text-center text-[clamp(2.25rem,6vw,4.75rem)] leading-[0.98] tracking-[-0.06em]"
+              className="m-0 max-w-[38rem] text-left text-[clamp(2rem,8vw,4.75rem)] leading-[1.02] tracking-[-0.05em] sm:mx-auto sm:text-center lg:leading-[0.98] lg:tracking-[-0.06em]"
             >
               Selected projects.
             </h2>
@@ -131,23 +150,45 @@ export function WorkSection() {
             className="relative"
             onPointerLeave={() => setActiveProject(null)}
           >
-            <div className="overflow-x-auto">
-              <ul
-                className="m-0 grid min-w-full list-none grid-cols-3 p-0 max-[900px]:min-w-[48rem] max-[700px]:min-w-0 max-[700px]:grid-cols-1"
-              >
+            <ul className="m-0 grid list-none grid-cols-1 gap-6 p-0 sm:grid-cols-2 lg:grid-cols-3 lg:gap-0">
               {selectedProjects.map((project, index) => {
+                const thumbnail = project.previewImages[0];
                 const content = (
-                  <article className="relative h-72 p-8 max-[700px]:px-6">
+                  <article className="relative flex h-full flex-col rounded-2xl border border-border bg-surface/40 p-5 transition-colors active:bg-surface lg:block lg:h-72 lg:rounded-none lg:border-0 lg:bg-transparent lg:p-8 lg:active:bg-transparent">
                     <div
                       ref={(contentElement) => {
                         projectContentRefs.current[index] = contentElement;
                       }}
-                      className="relative h-full origin-left will-change-transform"
+                      className="relative flex h-full flex-col origin-left will-change-transform lg:block"
                     >
-                      <h3 className="m-0 text-[clamp(1.5rem,3vw,2.25rem)] leading-tight tracking-[-0.04em]">
-                        {project.title}
-                      </h3>
-                      <span className="absolute bottom-0 left-0 text-sm text-secondary">
+                      {thumbnail ? (
+                        <div className="relative mb-4 aspect-[16/9] w-full overflow-hidden rounded-xl bg-surface lg:hidden">
+                          <Image
+                            src={thumbnail}
+                            alt={`${project.title} preview`}
+                            fill
+                            sizes="(max-width: 639px) 92vw, 46vw"
+                            className="object-cover"
+                          />
+                        </div>
+                      ) : null}
+                      <div className="flex items-start justify-between gap-3">
+                        <h3 className="m-0 text-[clamp(1.375rem,4vw,2.25rem)] leading-tight tracking-[-0.04em]">
+                          {project.title}
+                        </h3>
+                        {project.liveUrl ? (
+                          <ArrowSquareOutIcon
+                            size={20}
+                            weight="regular"
+                            aria-hidden="true"
+                            className="mt-1 shrink-0 text-secondary lg:hidden"
+                          />
+                        ) : null}
+                      </div>
+                      <p className="mt-2.5 text-sm leading-relaxed text-secondary lg:hidden">
+                        {project.shortDescription}
+                      </p>
+                      <span className="mt-4 pt-2 text-sm text-secondary lg:absolute lg:bottom-0 lg:left-0 lg:mt-0 lg:pt-0">
                         {project.role}
                       </span>
                     </div>
@@ -157,7 +198,7 @@ export function WorkSection() {
                 return (
                   <li
                     key={project.id}
-                    className="relative"
+                    className="relative min-w-0"
                     data-cursor-project=""
                     data-project-id={project.id}
                     data-project-index={index}
@@ -168,7 +209,7 @@ export function WorkSection() {
                     {index > 0 ? (
                       <span
                         aria-hidden="true"
-                        className="absolute inset-y-8 left-0 w-px bg-border max-[700px]:inset-x-0 max-[700px]:bottom-auto max-[700px]:top-0 max-[700px]:h-px max-[700px]:w-auto"
+                        className="hidden lg:block lg:absolute lg:inset-y-8 lg:left-0 lg:w-px lg:bg-border"
                       />
                     ) : null}
                     {project.liveUrl ? (
@@ -187,25 +228,27 @@ export function WorkSection() {
                   </li>
                 );
               })}
-              </ul>
-            </div>
+            </ul>
           </div>
         </div>
         <span
           data-cursor-capsule=""
           data-cursor-capsule-group="work-intro"
           data-cursor-label="Explore a Project"
-          className="pointer-events-auto absolute inset-x-0 top-full h-3"
+          className="pointer-events-auto absolute inset-x-0 top-full hidden h-3 lg:block"
           aria-hidden="true"
         />
       </div>
-      <CursorCta
-        href={socialLinks.github}
-        target="_blank"
-        rel="noreferrer noopener"
-        className="absolute bottom-16 left-1/2 -translate-x-1/2"
-        label="More on GitHub"
-      />
+      <div className="mt-10 flex justify-center lg:mt-0">
+        <CursorCta
+          href={socialLinks.github}
+          target="_blank"
+          rel="noreferrer noopener"
+          hitAreaClassName="-m-2 min-h-11 p-2 lg:min-h-0"
+          className="lg:absolute lg:bottom-16 lg:left-1/2 lg:-translate-x-1/2"
+          label="More on GitHub"
+        />
+      </div>
     </section>
   );
 }

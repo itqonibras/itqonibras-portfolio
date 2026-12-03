@@ -141,7 +141,7 @@ export function RotatingWord({ words, className = "" }: RotatingWordProps) {
     <span
       ref={slotRef}
       aria-hidden="true"
-      className={`relative inline-block align-baseline overflow-hidden ${className}`}
+      className={`relative inline-block max-w-full align-baseline overflow-hidden ${className}`}
     >
       <span className="pointer-events-none absolute left-0 top-0 invisible whitespace-nowrap">
         {words.map((word, index) => (

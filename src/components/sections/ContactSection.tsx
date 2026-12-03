@@ -36,7 +36,8 @@ export function ContactSection() {
 
     gsap.registerPlugin(ScrollTrigger);
 
-    const context = gsap.context(() => {
+    const mm = gsap.matchMedia();
+    mm.add("(min-width: 1024px)", () => {
       gsap.fromTo(
         content,
         { y: -CONTACT_PARALLAX_Y },
@@ -51,10 +52,10 @@ export function ContactSection() {
           },
         },
       );
-    }, section);
+    });
 
     return () => {
-      context.revert();
+      mm.revert();
     };
   }, []);
 
@@ -115,7 +116,7 @@ export function ContactSection() {
       ref={sectionRef}
       id="contact"
       data-navbar-bg="#e6ded4"
-      className="relative flex min-h-screen items-center overflow-hidden bg-surface px-6 pb-16 pt-28 max-[700px]:px-4"
+      className="relative flex min-h-0 items-center overflow-hidden bg-surface px-5 py-24 sm:px-6 sm:py-28 lg:min-h-screen lg:pb-16 lg:pt-28"
       aria-labelledby="contact-title"
     >
       <div ref={contentRef} className="relative w-full">
@@ -124,13 +125,13 @@ export function ContactSection() {
           href={`mailto:${contactDetails.email}`}
           data-cursor-capsule=""
           data-cursor-label="Say Hello"
-          className="relative block -mx-6 w-[calc(100%+3rem)] text-inherit no-underline max-[700px]:-mx-4 max-[700px]:w-[calc(100%+2rem)]"
+          className="relative block w-full text-inherit no-underline lg:-mx-6 lg:w-[calc(100%+3rem)]"
         >
           <div className="relative mx-auto w-full max-w-3xl">
             <div className="relative">
               <h2
                 id="contact-title"
-                className="relative z-1 m-0 max-w-[38rem] text-[clamp(2.25rem,6vw,4.75rem)] leading-[0.98] tracking-[-0.06em]"
+                className="relative z-1 m-0 max-w-[38rem] text-[clamp(2rem,8vw,4.75rem)] leading-[1.02] tracking-[-0.05em] lg:leading-[0.98] lg:tracking-[-0.06em]"
               >
                 <span className="sr-only">
                   Let&apos;s make something meaningful
@@ -139,7 +140,7 @@ export function ContactSection() {
                 <RotatingWord words={contactHeadingWords} />
               </h2>
               <div
-                className="pointer-events-none absolute inset-y-0 right-0 z-0 w-[26rem] max-[700px]:hidden"
+                className="pointer-events-none absolute inset-y-0 right-0 z-0 hidden w-[26rem] lg:block"
                 aria-hidden="true"
               >
                 <div className="absolute right-0 top-1/2 flex h-56 w-[26rem] -translate-y-1/2 items-start justify-end">
@@ -157,12 +158,12 @@ export function ContactSection() {
           </div>
         </a>
         <div className="mx-auto w-full max-w-3xl">
-          <div className="relative z-1 mt-16 grid grid-cols-3 items-center gap-4">
+          <div className="relative z-1 mt-12 grid grid-cols-1 gap-2 sm:mt-16 sm:grid-cols-3 sm:items-center sm:gap-4">
             <CursorCta
               href={`mailto:${contactDetails.email}`}
               label={contactDetails.email}
               showIcon={false}
-              hitAreaClassName="-mx-3 -my-2 px-3 py-2"
+              hitAreaClassName="-mx-3 -my-2 min-h-11 px-3 py-2 lg:min-h-0"
               className="justify-self-start"
             />
             <CursorCta
@@ -171,16 +172,16 @@ export function ContactSection() {
               target="_blank"
               rel="noopener noreferrer"
               showIcon={false}
-              hitAreaClassName="-mx-3 -my-2 px-3 py-2"
-              className="justify-self-center"
+              hitAreaClassName="-mx-3 -my-2 min-h-11 px-3 py-2 lg:min-h-0"
+              className="justify-self-start sm:justify-self-center"
             />
             <CursorCta
               href={contactDetails.resume}
               label="Download Resume"
               download
               showIcon={false}
-              hitAreaClassName="-mx-3 -my-2 px-3 py-2"
-              className="justify-self-end"
+              hitAreaClassName="-mx-3 -my-2 min-h-11 px-3 py-2 lg:min-h-0"
+              className="justify-self-start sm:justify-self-end"
             />
           </div>
         </div>

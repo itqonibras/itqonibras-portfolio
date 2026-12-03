@@ -3,9 +3,10 @@
 import { HomeIdentity } from "@/components/ui/HomeIdentity";
 import { NavItem } from "@/components/ui/NavItem";
 import { getLenisInstance } from "@/lib/lenis";
+import { ListIcon, XIcon } from "@phosphor-icons/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 const navigationItems = [
   { label: "About", href: "#about" },
@@ -13,12 +14,102 @@ const navigationItems = [
   { label: "Contact", href: "#contact" },
 ];
 
+const mobileNavigationItems = [
+  { label: "Home", href: "#home" },
+  ...navigationItems,
+];
+
 const FIRST_SECTION_TRANSITION_THRESHOLD = 64;
+const MOBILE_HEADER_HIDE_SCROLL_Y = 32;
 
 export function Navbar() {
   const headerRef = useRef<HTMLElement>(null);
   const backgroundLayerRef = useRef<HTMLDivElement>(null);
+  const mobileMenuRef = useRef<HTMLDivElement>(null);
   const [activeSection, setActiveSection] = useState<string | null>(null);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isMobileHeaderHidden, setIsMobileHeaderHidden] = useState(false);
+
+  const navigateToHash = (hash: string) => {
+    const target = hash ? document.getElementById(hash.slice(1)) : null;
+
+    if (!target) {
+      return;
+    }
+
+    setIsMenuOpen(false);
+    window.history.pushState(window.history.state, "", hash);
+
+    const lenis = getLenisInstance();
+
+    if (lenis) {
+      lenis.scrollTo(target, { offset: 0 });
+      return;
+    }
+
+    const targetTop = target.getBoundingClientRect().top + window.scrollY;
+    window.scrollTo({
+      top: Math.max(0, targetTop),
+      behavior: "smooth",
+    });
+  };
+
+  useEffect(() => {
+    const updateMobileHeaderVisibility = () => {
+      if (window.innerWidth >= 640) {
+        setIsMobileHeaderHidden(false);
+        return;
+      }
+
+      setIsMobileHeaderHidden(window.scrollY > MOBILE_HEADER_HIDE_SCROLL_Y);
+    };
+
+    updateMobileHeaderVisibility();
+    window.addEventListener("scroll", updateMobileHeaderVisibility, {
+      passive: true,
+    });
+    window.addEventListener("resize", updateMobileHeaderVisibility);
+
+    return () => {
+      window.removeEventListener("scroll", updateMobileHeaderVisibility);
+      window.removeEventListener("resize", updateMobileHeaderVisibility);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isMenuOpen) {
+      return;
+    }
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setIsMenuOpen(false);
+      }
+    };
+    const handlePointerDown = (event: PointerEvent) => {
+      if (
+        event.target instanceof Node &&
+        !mobileMenuRef.current?.contains(event.target)
+      ) {
+        setIsMenuOpen(false);
+      }
+    };
+    const handleResize = () => {
+      if (window.innerWidth >= 640) {
+        setIsMenuOpen(false);
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("pointerdown", handlePointerDown);
+    window.addEventListener("resize", handleResize);
+
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("pointerdown", handlePointerDown);
+      window.removeEventListener("resize", handleResize);
+    };
+  }, [isMenuOpen]);
 
   useLayoutEffect(() => {
     const header = headerRef.current;
@@ -44,9 +135,7 @@ export function Navbar() {
         return;
       }
 
-      const link = event.target.closest<HTMLAnchorElement>(
-        "a[href^='#']",
-      );
+      const link = event.target.closest<HTMLAnchorElement>("a[href^='#']");
 
       if (!link || !header.contains(link)) {
         return;
@@ -60,23 +149,7 @@ export function Navbar() {
       }
 
       event.preventDefault();
-      window.history.pushState(window.history.state, "", hash);
-
-      const lenis = getLenisInstance();
-
-      if (lenis) {
-        lenis.scrollTo(target, {
-          offset: 0,
-        });
-        return;
-      }
-
-      const targetTop = target.getBoundingClientRect().top + window.scrollY;
-
-      window.scrollTo({
-        top: Math.max(0, targetTop),
-        behavior: "smooth",
-      });
+      navigateToHash(hash);
     };
 
     const sections = Array.from(
@@ -92,7 +165,9 @@ export function Navbar() {
     gsap.registerPlugin(ScrollTrigger);
 
     const getSectionColor = (section: HTMLElement) =>
-      section.dataset.navbarBg ?? "transparent";
+      getComputedStyle(section).backgroundColor ||
+      section.dataset.navbarBg ||
+      "transparent";
     const clampProgress = gsap.utils.clamp(0, 1);
     const interpolateColor = (
       from: string,
@@ -127,9 +202,11 @@ export function Navbar() {
     const setBackgroundOpacity = (opacity: number) => {
       backgroundLayer.style.opacity = `${clampProgress(opacity)}`;
     };
-    const firstContentColor =
+    const getFirstContentColor = () =>
       sections[1] ? getSectionColor(sections[1]) : "transparent";
     const getInitialState = () => {
+      const firstContentColor = getFirstContentColor();
+
       if (window.scrollY <= 1) {
         return { color: firstContentColor, opacity: 0 };
       }
@@ -167,12 +244,14 @@ export function Navbar() {
       return { color: firstContentColor, opacity: 0 };
     };
 
-    const initialState = getInitialState();
-    gsap.set(backgroundLayer, {
-      backgroundColor: initialState.color,
-      opacity: initialState.opacity,
-    });
-    updateActiveSection();
+    const syncBackgroundState = () => {
+      const nextState = getInitialState();
+      setBackgroundColor(nextState.color);
+      setBackgroundOpacity(nextState.opacity);
+      updateActiveSection();
+    };
+
+    syncBackgroundState();
 
     const context = gsap.context(() => {
       ScrollTrigger.create({
@@ -180,17 +259,12 @@ export function Navbar() {
         start: "top top",
         end: "max",
         onUpdate: updateActiveSection,
-        onRefresh: updateActiveSection,
+        onRefresh: syncBackgroundState,
         invalidateOnRefresh: true,
       });
 
       sections.slice(1).forEach((section, index) => {
         const sectionIndex = index + 1;
-        const previousColor =
-          sectionIndex === 1
-            ? "transparent"
-            : getSectionColor(sections[sectionIndex - 1]);
-        const currentColor = getSectionColor(section);
         const isFirstSectionTransition = sectionIndex === 1;
 
         ScrollTrigger.create({
@@ -206,12 +280,15 @@ export function Navbar() {
           scrub: true,
           invalidateOnRefresh: true,
           onUpdate: (self) => {
+            const currentColor = getSectionColor(section);
+
             if (isFirstSectionTransition) {
               setBackgroundColor(currentColor);
               setBackgroundOpacity(self.progress);
               return;
             }
 
+            const previousColor = getSectionColor(sections[sectionIndex - 1]);
             setBackgroundColor(
               interpolateColor(previousColor, currentColor, self.progress),
             );
@@ -232,38 +309,104 @@ export function Navbar() {
   }, []);
 
   return (
-    <header
-      ref={headerRef}
-      className="fixed inset-x-0 top-0 z-10 bg-transparent"
-    >
-      <div
-        ref={backgroundLayerRef}
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-0"
-        style={{ backgroundColor: "transparent", opacity: 0 }}
-      />
-      <nav
-        className="relative z-1 flex min-h-18 w-full items-center justify-between px-6"
-        aria-label="Main navigation"
+    <>
+      <header
+        ref={headerRef}
+        className={`fixed inset-x-0 top-0 z-10 bg-transparent transition-[transform,opacity] duration-400 ease-in-out will-change-[transform,opacity] sm:translate-y-0 sm:opacity-100 sm:pointer-events-auto ${
+          isMobileHeaderHidden
+            ? "pointer-events-none -translate-y-3 opacity-0"
+            : "translate-y-0 opacity-100"
+        }`}
       >
-        <NavItem href="#home" ariaLabel="Home" cursorTarget>
-          {(isHovered) => <HomeIdentity isHovered={isHovered} />}
-        </NavItem>
-        <ul className="m-0 flex list-none gap-6 p-0 max-[700px]:gap-[0.85rem]">
-          {navigationItems.map((item) => (
-            <li key={item.href}>
-              <NavItem
-                href={item.href}
-                showDot
-                cursorTarget
-                active={activeSection === item.href.slice(1)}
-              >
-                {item.label}
-              </NavItem>
-            </li>
-          ))}
-        </ul>
-      </nav>
-    </header>
+        <div
+          ref={backgroundLayerRef}
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-0 hidden sm:block"
+          style={{ backgroundColor: "transparent", opacity: 0 }}
+        />
+        <nav
+          className="relative z-1 flex min-h-16 w-full items-center justify-between px-4 sm:min-h-18 sm:px-6"
+          aria-label="Main navigation"
+        >
+          <NavItem href="#home" ariaLabel="Home" cursorTarget>
+            {(isHovered) => <HomeIdentity isHovered={isHovered} />}
+          </NavItem>
+          <ul className="m-0 hidden list-none gap-6 p-0 sm:flex">
+            {navigationItems.map((item) => (
+              <li key={item.href}>
+                <NavItem
+                  href={item.href}
+                  showDot
+                  cursorTarget
+                  active={activeSection === item.href.slice(1)}
+                >
+                  {item.label}
+                </NavItem>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </header>
+
+      <div ref={mobileMenuRef} className="fixed right-4 top-3 z-30 sm:hidden">
+        <button
+          type="button"
+          className="inline-flex size-13 items-center justify-center rounded-full bg-primary text-[#f3efe8] shadow-sm transition-transform duration-200 active:scale-95"
+          aria-label={isMenuOpen ? "Close navigation menu" : "Open navigation menu"}
+          aria-expanded={isMenuOpen}
+          aria-controls="mobile-nav-menu"
+          onClick={() => setIsMenuOpen((open) => !open)}
+        >
+          {isMenuOpen ? (
+            <XIcon size={22} weight="regular" aria-hidden="true" />
+          ) : (
+            <ListIcon size={22} weight="regular" aria-hidden="true" />
+          )}
+        </button>
+
+        {isMenuOpen ? (
+          <nav
+            id="mobile-nav-menu"
+            aria-label="Mobile navigation"
+            className="absolute right-0 top-16 min-w-44 rounded-2xl bg-primary p-2 text-[#f3efe8] shadow-lg"
+          >
+            <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
+              {mobileNavigationItems.map((item) => {
+                const sectionId = item.href.slice(1);
+                const isActive =
+                  sectionId === "home"
+                    ? activeSection === null
+                    : activeSection === sectionId;
+
+                return (
+                  <li key={item.href}>
+                    <a
+                      href={item.href}
+                      onClick={(event) => {
+                        event.preventDefault();
+                        navigateToHash(item.href);
+                      }}
+                      className={`flex min-h-11 items-center justify-between rounded-xl px-3.5 font-sans text-[16px] font-medium tracking-[-0.02em] no-underline transition-colors ${
+                        isActive
+                          ? "bg-[#f3efe8]/12 text-[#f3efe8]"
+                          : "text-[#f3efe8]/75 active:bg-[#f3efe8]/10 active:text-[#f3efe8]"
+                      }`}
+                    >
+                      <span>{item.label}</span>
+                      {isActive ? (
+                        <span
+                          aria-hidden="true"
+                          className="size-1.5 rounded-full bg-[#f3efe8]"
+                        />
+                      ) : null}
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+        ) : null}
+      </div>
+    </>
   );
 }

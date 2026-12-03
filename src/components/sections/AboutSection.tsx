@@ -55,7 +55,8 @@ export function AboutSection() {
 
     gsap.registerPlugin(ScrollTrigger);
 
-    const context = gsap.context(() => {
+    const mm = gsap.matchMedia();
+    mm.add("(min-width: 1024px)", () => {
       const entrance = gsap.timeline({
         scrollTrigger: {
           trigger: section,
@@ -97,7 +98,30 @@ export function AboutSection() {
           },
           0.54,
         );
-    }, section);
+    });
+    mm.add("(max-width: 1023px)", () => {
+      const entrance = gsap.timeline({
+        scrollTrigger: {
+          trigger: section,
+          start: "top 85%",
+          end: "top 45%",
+          scrub: 0.4,
+        },
+      });
+
+      entrance
+        .fromTo(
+          headingMotion,
+          { y: 28, opacity: 0 },
+          { y: 0, opacity: 1, duration: 0.7, ease: "none" },
+        )
+        .fromTo(
+          paragraphMotion,
+          { y: 20, opacity: 0 },
+          { y: 0, opacity: 1, duration: 0.65, ease: "none" },
+          0.15,
+        );
+    });
 
     const bindHoverScale = (
       zone: HTMLDivElement,
@@ -152,7 +176,7 @@ export function AboutSection() {
       unbindHeading();
       unbindParagraph();
       gsap.killTweensOf([headingHover, paragraphHover]);
-      context.revert();
+      mm.revert();
     };
   }, []);
 
@@ -161,12 +185,12 @@ export function AboutSection() {
       ref={sectionRef}
       id="about"
       data-navbar-bg="#e6ded4"
-      className="relative flex min-h-screen items-center overflow-hidden bg-surface px-6 py-16 max-[700px]:px-4"
+      className="relative flex min-h-0 items-center overflow-hidden bg-base px-5 pb-10 pt-20 sm:px-6 sm:pb-12 sm:pt-24 lg:min-h-screen lg:bg-surface lg:py-16"
       aria-labelledby="about-title"
     >
       <div className="relative w-full">
         <div
-          className="pointer-events-none absolute inset-0 mx-auto hidden w-full max-w-3xl min-[900px]:block"
+          className="pointer-events-none absolute inset-0 mx-auto hidden w-full max-w-3xl lg:block"
           aria-hidden="true"
         >
           <div className="absolute bottom-0 -right-16 h-full w-56">
@@ -185,13 +209,13 @@ export function AboutSection() {
           data-cursor-capsule=""
           data-cursor-capsule-group="about"
           data-cursor-label="About Me"
-          className="relative -mx-6 w-[calc(100%+3rem)] max-[700px]:-mx-4 max-[700px]:w-[calc(100%+2rem)]"
+          className="relative w-full lg:-mx-6 lg:w-[calc(100%+3rem)]"
         >
           <div ref={headingMotionRef} className="mx-auto w-full max-w-3xl">
             <div ref={headingHoverRef} className="origin-left will-change-transform">
               <h2
                 id="about-title"
-                className="m-0 max-w-[38rem] text-[clamp(2.25rem,6vw,4.75rem)] leading-[0.98] tracking-[-0.06em]"
+                className="m-0 max-w-[38rem] text-[clamp(2rem,8vw,4.75rem)] leading-[1.02] tracking-[-0.05em] lg:leading-[0.98] lg:tracking-[-0.06em]"
               >
                 A little about the person behind the work.
               </h2>
@@ -203,11 +227,11 @@ export function AboutSection() {
           data-cursor-capsule=""
           data-cursor-capsule-group="about"
           data-cursor-label="About Me"
-          className="relative -mx-6 mt-6 w-[calc(100%+3rem)] max-[700px]:-mx-4 max-[700px]:w-[calc(100%+2rem)]"
+          className="relative mt-5 w-full sm:mt-6 lg:-mx-6 lg:w-[calc(100%+3rem)]"
         >
           <div ref={paragraphMotionRef} className="mx-auto w-full max-w-3xl">
             <div ref={paragraphHoverRef} className="origin-left will-change-transform">
-              <p className="m-0 max-w-[34rem] text-[1.1rem] leading-[1.7] text-secondary">
+              <p className="m-0 max-w-[34rem] text-base leading-[1.7] text-secondary sm:text-[1.1rem]">
                 I’m a software engineer focused on building thoughtful digital products. I work across the stack and care about the details that make software clear, useful, and enjoyable to use.
               </p>
             </div>
