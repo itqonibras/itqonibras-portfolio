@@ -221,9 +221,19 @@ export function NameMarquee() {
       setFrontTrackX(position);
     };
 
+    let lastViewportWidth = window.innerWidth;
+    const handleResize = () => {
+      if (window.innerWidth === lastViewportWidth) {
+        return;
+      }
+
+      lastViewportWidth = window.innerWidth;
+      measure();
+    };
+
     measure();
     document.fonts?.ready.then(measure);
-    window.addEventListener("resize", measure);
+    window.addEventListener("resize", handleResize);
     const resizeObserver = new ResizeObserver(measure);
     resizeObserver.observe(backContainer);
 
@@ -245,7 +255,7 @@ export function NameMarquee() {
       isMounted = false;
       window.removeEventListener("portfolio:lenis-scroll", handleLenisScroll);
       window.removeEventListener("scroll", handleNativeScroll);
-      window.removeEventListener("resize", measure);
+      window.removeEventListener("resize", handleResize);
       resizeObserver.disconnect();
       visibilityObserver?.disconnect();
       gsap.ticker.remove(render);

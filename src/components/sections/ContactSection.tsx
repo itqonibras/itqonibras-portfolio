@@ -133,7 +133,7 @@ export function ContactSection() {
       ref={sectionRef}
       id="contact"
       data-navbar-bg="#e6ded4"
-      className="relative flex min-h-[75dvh] items-center overflow-hidden bg-surface px-5 py-20 sm:min-h-[80dvh] sm:px-6 sm:py-24 lg:min-h-screen lg:pb-16 lg:pt-28"
+      className="relative flex min-h-[75svh] items-center overflow-hidden bg-surface px-5 py-20 sm:min-h-[80svh] sm:px-6 sm:py-24 lg:min-h-screen lg:pb-16 lg:pt-28"
       aria-labelledby="contact-title"
     >
       <div ref={contentRef} className="relative w-full">

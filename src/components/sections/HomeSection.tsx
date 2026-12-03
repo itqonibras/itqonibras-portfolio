@@ -60,7 +60,7 @@ export function HomeSection() {
       ref={sectionRef}
       id="home"
       data-navbar-bg="#c8bfb4"
-      className="relative flex h-dvh min-h-dvh flex-col items-start justify-end overflow-hidden bg-hero px-5 pb-8 pt-20 text-left text-primary sm:px-6 lg:h-auto lg:min-h-screen lg:flex-row lg:items-end lg:justify-center lg:pb-0 lg:pt-28"
+      className="relative flex h-svh min-h-svh flex-col items-start justify-end overflow-hidden bg-hero px-5 pb-8 pt-20 text-left text-primary sm:px-6 lg:h-auto lg:min-h-screen lg:flex-row lg:items-end lg:justify-center lg:pb-0 lg:pt-28"
       aria-labelledby="home-title"
     >
       <div className="hidden lg:absolute lg:left-6 lg:top-1/2 lg:z-2 lg:flex lg:-translate-y-1/2 lg:flex-col lg:gap-1 lg:text-[18px] lg:font-medium lg:leading-tight lg:text-primary">
@@ -94,7 +94,7 @@ export function HomeSection() {
 
         <figure
           ref={portraitRef}
-          className="pointer-events-none absolute bottom-0 left-[55%] z-1 m-0 w-[145%] -translate-x-1/2 sm:left-[54%] sm:h-[84dvh] sm:w-auto lg:pointer-events-auto lg:left-1/2 lg:h-auto lg:w-[49%] lg:max-w-none"
+          className="pointer-events-none absolute bottom-0 left-[55%] z-1 m-0 w-[145%] -translate-x-1/2 sm:left-[54%] sm:h-[84svh] sm:w-auto lg:pointer-events-auto lg:left-1/2 lg:h-auto lg:w-[49%] lg:max-w-none"
         >
           <Image
             src="/images/nibras-potrait.png"

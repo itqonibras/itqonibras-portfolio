@@ -426,6 +426,16 @@ export function Navbar() {
           <NavItem href="#home" ariaLabel="Home" cursorTarget>
             {(isHovered) => <HomeIdentity isHovered={isHovered} />}
           </NavItem>
+          <button
+            type="button"
+            className="inline-flex min-h-11 items-center px-2 font-sans text-[18px] font-medium leading-none tracking-[-0.02em] text-primary sm:hidden"
+            aria-label="Open navigation menu"
+            aria-expanded={isMenuOpen}
+            aria-controls="mobile-nav-menu"
+            onClick={() => setIsMenuOpen(true)}
+          >
+            Menu
+          </button>
           <ul className="m-0 hidden list-none gap-6 p-0 sm:flex">
             {navigationItems.map((item) => (
               <li key={item.href}>
@@ -497,14 +507,17 @@ export function Navbar() {
 
       <button
         type="button"
-        className={`fixed right-4 top-3 z-30 inline-flex size-13 items-center justify-center rounded-full shadow-sm transition-[background-color,color,transform] duration-300 active:scale-95 sm:hidden ${
+        className={`fixed right-4 top-3 z-30 inline-flex size-13 items-center justify-center rounded-full shadow-sm transition-[background-color,color,transform,opacity] duration-300 ease-out active:scale-95 sm:hidden ${
           isMenuOpen
-            ? "bg-[#f3efe8] text-primary"
-            : "bg-primary text-[#f3efe8]"
+            ? "pointer-events-auto scale-100 opacity-100 bg-[#f3efe8] text-primary"
+            : isMobileHeaderHidden
+              ? "pointer-events-auto scale-100 opacity-100 bg-primary text-[#f3efe8]"
+              : "pointer-events-none scale-75 opacity-0 bg-primary text-[#f3efe8]"
         }`}
         aria-label={isMenuOpen ? "Close navigation menu" : "Open navigation menu"}
         aria-expanded={isMenuOpen}
         aria-controls="mobile-nav-menu"
+        tabIndex={isMenuOpen || isMobileHeaderHidden ? 0 : -1}
         onClick={() => setIsMenuOpen((open) => !open)}
       >
         {isMenuOpen ? (

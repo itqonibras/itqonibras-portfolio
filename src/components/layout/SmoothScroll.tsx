@@ -14,6 +14,9 @@ const SNAP_DURATION = 0.55;
 
 export function SmoothScroll() {
   useLayoutEffect(() => {
+    gsap.registerPlugin(ScrollTrigger);
+    ScrollTrigger.config({ ignoreMobileResize: true });
+
     const prefersReducedMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
     ).matches;
@@ -22,8 +25,6 @@ export function SmoothScroll() {
     if (prefersReducedMotion || hasCoarsePointer) {
       return;
     }
-
-    gsap.registerPlugin(ScrollTrigger);
 
     const lenis = new Lenis({
       autoRaf: false,

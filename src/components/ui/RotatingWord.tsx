@@ -61,13 +61,23 @@ export function RotatingWord({ words, className = "" }: RotatingWordProps) {
       });
     };
 
+    let lastViewportWidth = window.innerWidth;
+    const handleWidthResize = () => {
+      if (window.innerWidth === lastViewportWidth) {
+        return;
+      }
+
+      lastViewportWidth = window.innerWidth;
+      measureWords();
+    };
+
     measureWords();
     document.fonts?.ready.then(() => {
       if (!isDisposed) {
         measureWords();
       }
     });
-    window.addEventListener("resize", measureWords);
+    window.addEventListener("resize", handleWidthResize);
 
     setIdleState(0);
 
@@ -77,7 +87,7 @@ export function RotatingWord({ words, className = "" }: RotatingWordProps) {
     ) {
       return () => {
         isDisposed = true;
-        window.removeEventListener("resize", measureWords);
+        window.removeEventListener("resize", handleWidthResize);
         gsap.killTweensOf([current, next]);
       };
     }
@@ -117,12 +127,17 @@ export function RotatingWord({ words, className = "" }: RotatingWordProps) {
     };
 
     const handleResize = () => {
+      if (window.innerWidth === lastViewportWidth) {
+        return;
+      }
+
+      lastViewportWidth = window.innerWidth;
       measureWords();
       ticker?.kill();
       startCycle();
     };
 
-    window.removeEventListener("resize", measureWords);
+    window.removeEventListener("resize", handleWidthResize);
     window.addEventListener("resize", handleResize);
     startCycle();
 
