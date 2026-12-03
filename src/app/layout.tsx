@@ -35,8 +35,8 @@ const hasConfiguredSiteUrl = Boolean(configuredSiteUrl);
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "Nibras Itqon Ihsani — Software Engineer",
-    template: "%s — Nibras Itqon Ihsani",
+    default: "Nibras Itqon Ihsani - Software Engineer",
+    template: "%s - Nibras Itqon Ihsani",
   },
   description:
     "Software engineer and fullstack developer building thoughtful digital products with a focus on clarity, craft, and experience.",
@@ -49,7 +49,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     type: "website",
-    title: "Nibras Itqon Ihsani — Software Engineer",
+    title: "Nibras Itqon Ihsani - Software Engineer",
     description:
       "Software engineer and fullstack developer building thoughtful digital products with a focus on clarity, craft, and experience.",
     siteName: "Nibras Itqon Ihsani",
@@ -59,13 +59,13 @@ export const metadata: Metadata = {
         url: "/opengraph-image",
         width: 1200,
         height: 630,
-        alt: "Nibras Itqon Ihsani — Software Engineer",
+        alt: "Nibras Itqon Ihsani - Software Engineer",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Nibras Itqon Ihsani — Software Engineer",
+    title: "Nibras Itqon Ihsani - Software Engineer",
     description:
       "Software engineer and fullstack developer building thoughtful digital products with a focus on clarity, craft, and experience.",
     images: ["/opengraph-image"],

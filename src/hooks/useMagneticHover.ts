@@ -31,6 +31,9 @@ export function useMagneticHover(
       return;
     }
 
+    const prefersReducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
     let bounds: DOMRect | null = null;
     const measureBounds = () => {
       bounds = trigger.getBoundingClientRect();
@@ -49,6 +52,10 @@ export function useMagneticHover(
     });
 
     const updateMovement = (event: PointerEvent) => {
+      if (prefersReducedMotion) {
+        return;
+      }
+
       if (!bounds) {
         measureBounds();
       }
@@ -86,7 +93,7 @@ export function useMagneticHover(
       onHoverChangeRef.current?.(true);
       updateMovement(event);
 
-      if (hoverScale) {
+      if (hoverScale && !prefersReducedMotion) {
         gsap.to(target, {
           scale: hoverScale,
           duration: 0.42,
@@ -110,17 +117,20 @@ export function useMagneticHover(
       }
 
       onHoverChangeRef.current?.(false);
-      moveX(0);
-      moveY(0);
       bounds = null;
 
-      if (hoverScale) {
-        gsap.to(target, {
-          scale: 1,
-          duration: 0.42,
-          ease: "power3.out",
-          overwrite: "auto",
-        });
+      if (!prefersReducedMotion) {
+        moveX(0);
+        moveY(0);
+
+        if (hoverScale) {
+          gsap.to(target, {
+            scale: 1,
+            duration: 0.42,
+            ease: "power3.out",
+            overwrite: "auto",
+          });
+        }
       }
     };
 

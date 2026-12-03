@@ -63,7 +63,6 @@ export function HomeSection() {
       className="relative flex min-h-screen items-end justify-center overflow-hidden bg-hero px-6 pt-28 text-primary"
       aria-labelledby="home-title"
     >
-      {/* Left metadata — anchored to viewport */}
       <div className="absolute left-6 top-1/2 z-2 flex -translate-y-1/2 flex-col gap-1 text-[18px] font-medium leading-tight text-primary">
         <span>Based in Indonesia</span>
         <span>Available for selected work</span>
@@ -71,9 +70,7 @@ export function HomeSection() {
 
       <NameMarquee />
 
-      {/* Landscape composition canvas */}
       <div className="relative aspect-video h-[calc(100vh-7rem)] max-h-[calc((100vw-3rem)*9/16)]">
-        {/* Portrait */}
         <figure
           ref={portraitRef}
           className="absolute bottom-0 left-1/2 z-1 m-0 w-[49%] -translate-x-1/2"
@@ -85,11 +82,11 @@ export function HomeSection() {
             height={1536}
             sizes="49vw"
             preload
+            fetchPriority="high"
             className="block h-auto w-full"
           />
         </figure>
 
-        {/* Copy */}
         <div
           className="absolute left-[72%] top-[42%] z-2 w-[28%]"
         >

@@ -308,12 +308,12 @@ export function IntroLoader() {
         aria-labelledby="viewport-blocker-title"
         className="hidden max-w-md flex-col items-center text-center"
       >
-        <h1
+        <p
           id="viewport-blocker-title"
           className="m-0 text-[clamp(2rem,7vw,3.5rem)] font-normal leading-[1.05] tracking-[-0.04em]"
         >
           Best viewed on a larger screen.
-        </h1>
+        </p>
         <p className="m-0 mt-5 max-w-sm text-[1.05rem] leading-relaxed text-secondary">
           This portfolio is currently designed for desktop.
         </p>

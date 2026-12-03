@@ -3,7 +3,7 @@
 import gsap from "gsap";
 import { useEffect, useRef } from "react";
 
-const MARQUEE_TEXT = "Nibras Itqon Ihsani — ";
+const MARQUEE_TEXT = "Nibras Itqon Ihsani - ";
 const MARQUEE_BASE_SPEED = 108;
 const MARQUEE_MAX_SCROLL_BOOST = 520;
 const MARQUEE_SCROLL_BOOST_SCALE = 18;

@@ -78,12 +78,16 @@ function ProjectPreviewLayer({
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           alt=""
+          width={280}
+          height={158}
           data-project-preview-primary=""
           className="absolute inset-0 h-full w-full object-cover"
         />
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           alt=""
+          width={280}
+          height={158}
           data-project-preview-secondary=""
           className="absolute inset-0 h-full w-full object-cover opacity-0"
         />
