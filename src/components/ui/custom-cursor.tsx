@@ -618,7 +618,7 @@ export function CustomCursor() {
       <span
         ref={projectViewLabelRef}
         aria-hidden="true"
-        className="pointer-events-none fixed left-0 top-0 z-10003 font-sans text-[12px] font-semibold leading-none tracking-[0.08em] text-base opacity-0"
+        className="pointer-events-none fixed left-0 top-0 z-10003 font-sans text-[12px] font-semibold leading-none tracking-[0.08em] text-primary opacity-0"
       >
         View
       </span>
