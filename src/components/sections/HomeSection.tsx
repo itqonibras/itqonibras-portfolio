@@ -33,7 +33,8 @@ export function HomeSection() {
 
     gsap.registerPlugin(ScrollTrigger);
 
-    const context = gsap.context(() => {
+    const mm = gsap.matchMedia();
+    mm.add("(min-width: 1024px)", () => {
       gsap.fromTo(
         portrait,
         { y: 0 },
@@ -48,10 +49,55 @@ export function HomeSection() {
           },
         },
       );
-    }, section);
+    });
+    mm.add("(max-width: 1023px)", () => {
+      gsap.set(portrait, { y: 0, force3D: true });
+      const setPortraitY = gsap.quickSetter(portrait, "y", "px");
+      let sectionHeight = Math.max(1, section.offsetHeight);
+      let lastWidth = window.innerWidth;
+      let frameId: number | null = null;
+
+      const applyParallax = () => {
+        frameId = null;
+        const progress = Math.max(
+          0,
+          Math.min(1, window.scrollY / sectionHeight),
+        );
+        setPortraitY(progress * PORTRAIT_PARALLAX_Y);
+      };
+
+      const scheduleParallax = () => {
+        if (frameId === null) {
+          frameId = window.requestAnimationFrame(applyParallax);
+        }
+      };
+
+      const handleResize = () => {
+        if (window.innerWidth === lastWidth) {
+          return;
+        }
+
+        lastWidth = window.innerWidth;
+        sectionHeight = Math.max(1, section.offsetHeight);
+        applyParallax();
+      };
+
+      applyParallax();
+      window.addEventListener("scroll", scheduleParallax, { passive: true });
+      window.addEventListener("resize", handleResize);
+
+      return () => {
+        if (frameId !== null) {
+          window.cancelAnimationFrame(frameId);
+        }
+        window.removeEventListener("scroll", scheduleParallax);
+        window.removeEventListener("resize", handleResize);
+        gsap.set(portrait, { clearProps: "transform" });
+      };
+    });
 
     return () => {
-      context.revert();
+      mm.revert();
     };
   }, []);
 

@@ -55,20 +55,66 @@ export function ContactSection() {
       );
     });
     mm.add("(max-width: 1023px)", () => {
-      gsap.fromTo(
-        content,
-        { y: -MOBILE_CONTACT_PARALLAX_Y },
-        {
-          y: 0,
-          ease: "none",
-          scrollTrigger: {
-            trigger: section,
-            start: "top bottom",
-            end: "bottom bottom",
-            scrub: true,
-          },
-        },
-      );
+      gsap.set(content, { y: -MOBILE_CONTACT_PARALLAX_Y, force3D: true });
+      const setContentY = gsap.quickSetter(content, "y", "px");
+      let lockedViewportHeight = window.innerHeight;
+      let lastWidth = window.innerWidth;
+      let startY = 0;
+      let endY = 1;
+      let frameId: number | null = null;
+
+      const measureBounds = () => {
+        const sectionTop = section.offsetTop;
+        const sectionHeight = section.offsetHeight;
+        startY = Math.max(0, sectionTop - lockedViewportHeight);
+        // Reserve ~80px so the curtain still reaches y=0 even when the mobile address bar hides.
+        endY = Math.max(
+          startY + 1,
+          sectionTop + sectionHeight - lockedViewportHeight - 80,
+        );
+      };
+
+      const applyParallax = () => {
+        frameId = null;
+        const progress = Math.max(
+          0,
+          Math.min(1, (window.scrollY - startY) / (endY - startY)),
+        );
+        setContentY(-MOBILE_CONTACT_PARALLAX_Y * (1 - progress));
+      };
+
+      const scheduleParallax = () => {
+        if (frameId === null) {
+          frameId = window.requestAnimationFrame(applyParallax);
+        }
+      };
+
+      const handleResize = () => {
+        if (window.innerWidth === lastWidth) {
+          return;
+        }
+
+        lastWidth = window.innerWidth;
+        lockedViewportHeight = window.innerHeight;
+        measureBounds();
+        applyParallax();
+      };
+
+      measureBounds();
+      applyParallax();
+      window.addEventListener("scroll", scheduleParallax, { passive: true });
+      window.addEventListener("resize", handleResize);
+      window.addEventListener("load", measureBounds);
+
+      return () => {
+        if (frameId !== null) {
+          window.cancelAnimationFrame(frameId);
+        }
+        window.removeEventListener("scroll", scheduleParallax);
+        window.removeEventListener("resize", handleResize);
+        window.removeEventListener("load", measureBounds);
+        gsap.set(content, { clearProps: "transform" });
+      };
     });
 
     return () => {
