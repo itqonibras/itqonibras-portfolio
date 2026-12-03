@@ -1,10 +1,9 @@
 "use client";
 
+import { useMagneticHover } from "@/hooks/useMagneticHover";
 import gsap from "gsap";
 import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
-
-const MAX_CURSOR_OFFSET = 3;
 
 type NavItemContent = ReactNode | ((isHovered: boolean) => ReactNode);
 
@@ -30,80 +29,20 @@ export function NavItem({
   const dotRef = useRef<HTMLSpanElement>(null);
   const [isHovered, setIsHovered] = useState(false);
 
+  useMagneticHover(linkRef, contentRef, { onHoverChange: setIsHovered });
+
   useEffect(() => {
-    const link = linkRef.current;
-    const content = contentRef.current;
     const dot = dotRef.current;
 
-    if (!link || !content) {
+    if (!dot) {
       return;
     }
 
-    const moveX = gsap.quickTo(content, "x", {
-      duration: 0.18,
-      ease: "power3.out",
-    });
-    const moveY = gsap.quickTo(content, "y", {
-      duration: 0.18,
-      ease: "power3.out",
-    });
-
-    const updateMovement = (event: PointerEvent) => {
-      const bounds = link.getBoundingClientRect();
-      const relativeX = (event.clientX - (bounds.left + bounds.width / 2)) /
-        bounds.width;
-      const relativeY = (event.clientY - (bounds.top + bounds.height / 2)) /
-        bounds.height;
-
-      moveX(
-        gsap.utils.clamp(
-          -MAX_CURSOR_OFFSET,
-          MAX_CURSOR_OFFSET,
-          relativeX * MAX_CURSOR_OFFSET * 2,
-        ),
-      );
-      moveY(
-        gsap.utils.clamp(
-          -MAX_CURSOR_OFFSET,
-          MAX_CURSOR_OFFSET,
-          relativeY * MAX_CURSOR_OFFSET * 2,
-        ),
-      );
-    };
-
-    const handlePointerEnter = (event: PointerEvent) => {
-      setIsHovered(true);
-      updateMovement(event);
-    };
-
-    const handlePointerMove = (event: PointerEvent) => {
-      updateMovement(event);
-    };
-
-    const handlePointerLeave = () => {
-      setIsHovered(false);
-      moveX(0);
-      moveY(0);
-    };
-
-    if (dot) {
-      gsap.set(dot, { opacity: 0, scale: 0.5 });
-    }
-
-    link.addEventListener("pointerenter", handlePointerEnter);
-    link.addEventListener("pointermove", handlePointerMove);
-    link.addEventListener("pointerleave", handlePointerLeave);
+    gsap.set(dot, { opacity: 0, scale: 0.5 });
 
     return () => {
-      link.removeEventListener("pointerenter", handlePointerEnter);
-      link.removeEventListener("pointermove", handlePointerMove);
-      link.removeEventListener("pointerleave", handlePointerLeave);
-      gsap.killTweensOf([content, dot]);
-      gsap.set(content, { clearProps: "transform" });
-
-      if (dot) {
-        gsap.set(dot, { clearProps: "transform,opacity" });
-      }
+      gsap.killTweensOf(dot);
+      gsap.set(dot, { clearProps: "transform,opacity" });
     };
   }, []);
 

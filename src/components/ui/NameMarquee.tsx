@@ -9,8 +9,7 @@ const MARQUEE_MAX_SCROLL_BOOST = 520;
 const MARQUEE_SCROLL_BOOST_SCALE = 18;
 const MARQUEE_SPEED_SMOOTHING = 0.22;
 const MARQUEE_BOOST_DECAY = 0.42;
-const MARQUEE_COPIES = [0, 1, 2, 3];
-const MARQUEE_OUTLINE_MASK_ID = "name-marquee-outline-mask";
+const MARQUEE_COPIES = [0, 1, 2, 3, 4, 5];
 const MARQUEE_OUTLINE_STROKE_WIDTH = 6;
 
 type LenisScrollDetail = {
@@ -28,11 +27,28 @@ function wrapPosition(value: number, width: number) {
   return wrapped > 0 ? wrapped - width : wrapped;
 }
 
+function setUnitAttributes(
+  text: SVGTextElement,
+  fontFamily: string,
+  fontSize: number,
+  fontWeight: string,
+  letterSpacing: string,
+) {
+  text.setAttribute("x", "0");
+  text.setAttribute("y", `${fontSize * 0.82}`);
+  text.setAttribute("font-family", fontFamily);
+  text.setAttribute("font-size", `${fontSize}px`);
+  text.setAttribute("font-weight", fontWeight);
+  text.setAttribute("letter-spacing", letterSpacing);
+}
+
 export function NameMarquee() {
   const backContainerRef = useRef<HTMLDivElement>(null);
-  const backTrackRef = useRef<SVGSVGElement>(null);
-  const frontTrackRef = useRef<SVGSVGElement>(null);
-  const frontMaskRef = useRef<SVGMaskElement>(null);
+  const backTrackRef = useRef<HTMLDivElement>(null);
+  const frontTrackRef = useRef<HTMLDivElement>(null);
+  const frontMaskRefs = useRef<Array<SVGMaskElement | null>>([]);
+  const backUnitRefs = useRef<Array<SVGSVGElement | null>>([]);
+  const frontUnitRefs = useRef<Array<SVGSVGElement | null>>([]);
   const backTextRefs = useRef<Array<SVGTextElement | null>>([]);
   const frontMaskTextRefs = useRef<Array<SVGTextElement | null>>([]);
   const frontOutlineTextRefs = useRef<Array<SVGTextElement | null>>([]);
@@ -50,10 +66,6 @@ export function NameMarquee() {
       "(prefers-reduced-motion: reduce)",
     ).matches;
 
-    if (prefersReducedMotion) {
-      return;
-    }
-
     let loopWidth = 0;
     let position = 0;
     let currentVelocity = MARQUEE_BASE_SPEED;
@@ -62,97 +74,93 @@ export function NameMarquee() {
     let receivedLenisScroll = false;
     let lastNativeScroll = window.scrollY;
     let isMounted = true;
+    let isHeroVisible = true;
+
+    gsap.set([backTrack, frontTrack], { force3D: true });
+    const setBackTrackX = gsap.quickSetter(backTrack, "x", "px");
+    const setFrontTrackX = gsap.quickSetter(frontTrack, "x", "px");
 
     const measure = () => {
       if (!isMounted) {
         return;
       }
 
-      const backStyle = getComputedStyle(backTrack);
-      const fontSize = Number.parseFloat(backStyle.fontSize);
+      const trackStyle = getComputedStyle(backTrack);
+      const fontSize = Number.parseFloat(trackStyle.fontSize);
       const measuredText = backTextRefs.current[0];
 
       if (!measuredText || !Number.isFinite(fontSize)) {
         return;
       }
 
-      const getTextWidth = () => {
-        if (typeof measuredText.getComputedTextLength === "function") {
-          return measuredText.getComputedTextLength();
-        }
+      setUnitAttributes(
+        measuredText,
+        trackStyle.fontFamily,
+        fontSize,
+        trackStyle.fontWeight,
+        trackStyle.letterSpacing,
+      );
 
-        return measuredText.getBoundingClientRect().width;
-      };
+      const measuredWidth =
+        typeof measuredText.getComputedTextLength === "function"
+          ? measuredText.getComputedTextLength()
+          : measuredText.getBoundingClientRect().width;
 
-      const setFontAttributes = (text: SVGTextElement) => {
-        text.setAttribute("y", `${fontSize * 0.82}`);
-        text.setAttribute("font-family", backStyle.fontFamily);
-        text.setAttribute("font-size", `${fontSize}px`);
-        text.setAttribute("font-weight", backStyle.fontWeight);
-        text.setAttribute("letter-spacing", backStyle.letterSpacing);
-      };
-
-      setFontAttributes(measuredText);
-      loopWidth = getTextWidth();
-
-      if (!loopWidth) {
+      if (!measuredWidth) {
         return;
       }
 
-      const totalWidth = loopWidth * MARQUEE_COPIES.length;
-      const trackHeight = fontSize;
-      const setCommonTextAttributes = (
-        text: SVGTextElement,
-        index: number,
-      ) => {
-        setFontAttributes(text);
-        text.setAttribute("x", `${index * loopWidth}`);
-      };
-
+      loopWidth = measuredWidth;
       position = wrapPosition(position, loopWidth);
-      frontTrack.setAttribute(
-        "viewBox",
-        `0 0 ${totalWidth} ${trackHeight}`,
-      );
-      backTrack.setAttribute("viewBox", `0 0 ${totalWidth} ${trackHeight}`);
-      frontTrack.setAttribute("width", `${totalWidth}`);
-      backTrack.setAttribute("width", `${totalWidth}`);
-      frontTrack.setAttribute("height", `${trackHeight}`);
-      backTrack.setAttribute("height", `${trackHeight}`);
-      frontTrack.style.width = `${totalWidth}px`;
-      backTrack.style.width = `${totalWidth}px`;
-      frontTrack.style.height = `${trackHeight}px`;
-      backTrack.style.height = `${trackHeight}px`;
 
-      const mask = frontMaskRef.current;
-
-      if (mask) {
-        mask.setAttribute("x", "0");
-        mask.setAttribute("y", "0");
-        mask.setAttribute("width", `${totalWidth}`);
-        mask.setAttribute("height", `${trackHeight}`);
-        mask.setAttribute("viewBox", `0 0 ${totalWidth} ${trackHeight}`);
-      }
-
-      backTextRefs.current.forEach((text, index) => {
-        if (!text) {
+      const trackHeight = fontSize;
+      const configureUnit = (unit: SVGSVGElement | null) => {
+        if (!unit) {
           return;
         }
 
-        setCommonTextAttributes(text, index);
-      });
-      frontMaskTextRefs.current.forEach((text, index) => {
+        unit.setAttribute("viewBox", `0 0 ${loopWidth} ${trackHeight}`);
+        unit.setAttribute("width", `${loopWidth}`);
+        unit.setAttribute("height", `${trackHeight}`);
+        unit.style.width = `${loopWidth}px`;
+        unit.style.height = `${trackHeight}px`;
+      };
+
+      backUnitRefs.current.forEach(configureUnit);
+      frontUnitRefs.current.forEach(configureUnit);
+
+      [
+        ...backTextRefs.current,
+        ...frontMaskTextRefs.current,
+        ...frontOutlineTextRefs.current,
+      ].forEach((text) => {
         if (text) {
-          setCommonTextAttributes(text, index);
-        }
-      });
-      frontOutlineTextRefs.current.forEach((text, index) => {
-        if (text) {
-          setCommonTextAttributes(text, index);
+          setUnitAttributes(
+            text,
+            trackStyle.fontFamily,
+            fontSize,
+            trackStyle.fontWeight,
+            trackStyle.letterSpacing,
+          );
         }
       });
 
-      gsap.set([backTrack, frontTrack], { x: position });
+      frontMaskRefs.current.forEach((mask) => {
+        if (!mask) {
+          return;
+        }
+
+        mask.setAttribute("x", "0");
+        mask.setAttribute("y", "0");
+        mask.setAttribute("width", `${loopWidth}`);
+        mask.setAttribute("height", `${trackHeight}`);
+        mask.setAttribute("viewBox", `0 0 ${loopWidth} ${trackHeight}`);
+      });
+
+      gsap.set([backTrack, frontTrack], {
+        x: position,
+        force3D: true,
+      });
     };
 
     const handleLenisScroll = (event: Event) => {
@@ -190,7 +198,7 @@ export function NameMarquee() {
     };
 
     const render = (_time: number, deltaTime: number) => {
-      if (!loopWidth) {
+      if (!loopWidth || !isHeroVisible) {
         return;
       }
 
@@ -209,17 +217,29 @@ export function NameMarquee() {
         position + currentVelocity * delta,
         loopWidth,
       );
-      gsap.set([backTrack, frontTrack], { x: position });
+      setBackTrackX(position);
+      setFrontTrackX(position);
     };
 
     measure();
     document.fonts?.ready.then(measure);
-    window.addEventListener("portfolio:lenis-scroll", handleLenisScroll);
-    window.addEventListener("scroll", handleNativeScroll, { passive: true });
     window.addEventListener("resize", measure);
     const resizeObserver = new ResizeObserver(measure);
     resizeObserver.observe(backContainer);
-    gsap.ticker.add(render);
+
+    let visibilityObserver: IntersectionObserver | null = null;
+    if (!prefersReducedMotion) {
+      window.addEventListener("portfolio:lenis-scroll", handleLenisScroll);
+      window.addEventListener("scroll", handleNativeScroll, { passive: true });
+      visibilityObserver = new IntersectionObserver(
+        ([entry]) => {
+          isHeroVisible = entry?.isIntersecting ?? false;
+        },
+        { rootMargin: "120px 0px" },
+      );
+      visibilityObserver.observe(backContainer);
+      gsap.ticker.add(render);
+    }
 
     return () => {
       isMounted = false;
@@ -227,11 +247,15 @@ export function NameMarquee() {
       window.removeEventListener("scroll", handleNativeScroll);
       window.removeEventListener("resize", measure);
       resizeObserver.disconnect();
+      visibilityObserver?.disconnect();
       gsap.ticker.remove(render);
       gsap.killTweensOf([backTrack, frontTrack]);
+      backUnitRefs.current = [];
+      frontUnitRefs.current = [];
       backTextRefs.current = [];
       frontMaskTextRefs.current = [];
       frontOutlineTextRefs.current = [];
+      frontMaskRefs.current = [];
     };
   }, []);
 
@@ -242,95 +266,113 @@ export function NameMarquee() {
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 bottom-6 z-0 overflow-hidden select-none"
       >
-        <svg
+        <div
           ref={backTrackRef}
-          className="block text-primary font-sans text-[clamp(5.625rem,15vw,13.75rem)] font-medium leading-none tracking-[0.015em]"
-          fill="none"
+          className="flex w-max text-primary font-sans text-[clamp(5.625rem,15vw,13.75rem)] font-medium leading-none tracking-[0.015em]"
         >
           {MARQUEE_COPIES.map((copy) => (
-            <text
+            <svg
               key={copy}
-              ref={(text) => {
-                backTextRefs.current[copy] = text;
+              ref={(unit) => {
+                backUnitRefs.current[copy] = unit;
               }}
-              fill="currentColor"
-              stroke="none"
-              fontFamily="Switzer, sans-serif"
-              fontSize="1px"
-              fontWeight="500"
+              className="block shrink-0"
+              fill="none"
+              aria-hidden="true"
             >
-              {MARQUEE_TEXT}
-            </text>
-          ))}
-        </svg>
-      </div>
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-6 z-3 overflow-hidden select-none"
-      >
-        <svg
-          ref={frontTrackRef}
-          className="block text-primary font-sans text-[clamp(5.625rem,15vw,13.75rem)] font-medium leading-none tracking-[0.015em]"
-          fill="none"
-          aria-hidden="true"
-        >
-          <defs>
-            <mask
-              ref={frontMaskRef}
-              id={MARQUEE_OUTLINE_MASK_ID}
-              maskUnits="userSpaceOnUse"
-              maskContentUnits="userSpaceOnUse"
-              x="0"
-              y="0"
-              width="0"
-              height="0"
-              fill="black"
-            >
-              {MARQUEE_COPIES.map((copy) => (
-                <text
-                  key={copy}
-                  ref={(text) => {
-                    frontMaskTextRefs.current[copy] = text;
-                  }}
-                  fill="black"
-                  stroke="white"
-                  strokeWidth={MARQUEE_OUTLINE_STROKE_WIDTH}
-                  paintOrder="stroke fill"
-                  vectorEffect="non-scaling-stroke"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  fontFamily="Switzer, sans-serif"
-                  fontSize="1px"
-                  fontWeight="500"
-                >
-                  {MARQUEE_TEXT}
-                </text>
-              ))}
-            </mask>
-          </defs>
-          <g mask={`url(#${MARQUEE_OUTLINE_MASK_ID})`}>
-            {MARQUEE_COPIES.map((copy) => (
               <text
-                key={copy}
                 ref={(text) => {
-                  frontOutlineTextRefs.current[copy] = text;
+                  backTextRefs.current[copy] = text;
                 }}
-                fill="none"
-                stroke="currentColor"
-                strokeWidth={MARQUEE_OUTLINE_STROKE_WIDTH}
-                paintOrder="stroke fill"
-                vectorEffect="non-scaling-stroke"
-                strokeLinecap="round"
-                strokeLinejoin="round"
+                fill="currentColor"
+                stroke="none"
                 fontFamily="Switzer, sans-serif"
                 fontSize="1px"
                 fontWeight="500"
               >
                 {MARQUEE_TEXT}
               </text>
-            ))}
-          </g>
-        </svg>
+            </svg>
+          ))}
+        </div>
+      </div>
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-6 z-3 overflow-hidden select-none"
+      >
+        <div
+          ref={frontTrackRef}
+          className="flex w-max text-primary font-sans text-[clamp(5.625rem,15vw,13.75rem)] font-medium leading-none tracking-[0.015em]"
+        >
+          {MARQUEE_COPIES.map((copy) => {
+            const maskId = `name-marquee-outline-mask-${copy}`;
+
+            return (
+              <svg
+                key={copy}
+                ref={(unit) => {
+                  frontUnitRefs.current[copy] = unit;
+                }}
+                className="block shrink-0"
+                fill="none"
+                aria-hidden="true"
+              >
+                <defs>
+                  <mask
+                    ref={(mask) => {
+                      frontMaskRefs.current[copy] = mask;
+                    }}
+                    id={maskId}
+                    maskUnits="userSpaceOnUse"
+                    maskContentUnits="userSpaceOnUse"
+                    x="0"
+                    y="0"
+                    width="0"
+                    height="0"
+                    fill="black"
+                  >
+                    <text
+                      ref={(text) => {
+                        frontMaskTextRefs.current[copy] = text;
+                      }}
+                      fill="black"
+                      stroke="white"
+                      strokeWidth={MARQUEE_OUTLINE_STROKE_WIDTH}
+                      paintOrder="stroke fill"
+                      vectorEffect="non-scaling-stroke"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      fontFamily="Switzer, sans-serif"
+                      fontSize="1px"
+                      fontWeight="500"
+                    >
+                      {MARQUEE_TEXT}
+                    </text>
+                  </mask>
+                </defs>
+                <g mask={`url(#${maskId})`}>
+                  <text
+                    ref={(text) => {
+                      frontOutlineTextRefs.current[copy] = text;
+                    }}
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={MARQUEE_OUTLINE_STROKE_WIDTH}
+                    paintOrder="stroke fill"
+                    vectorEffect="non-scaling-stroke"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    fontFamily="Switzer, sans-serif"
+                    fontSize="1px"
+                    fontWeight="500"
+                  >
+                    {MARQUEE_TEXT}
+                  </text>
+                </g>
+              </svg>
+            );
+          })}
+        </div>
       </div>
     </>
   );

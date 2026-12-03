@@ -15,7 +15,6 @@ import {
 export function WorkSection() {
   const sectionRef = useRef<HTMLElement>(null);
   const headingMotionRef = useRef<HTMLDivElement>(null);
-  const projectInteractionRef = useRef<HTMLDivElement>(null);
   const projectContentRefs = useRef<Array<HTMLDivElement | null>>([]);
   const [activeProject, setActiveProject] = useState<number | null>(null);
 
@@ -65,17 +64,6 @@ export function WorkSection() {
       return;
     }
 
-    const canHover = window.matchMedia(
-      "(hover: hover) and (pointer: fine)",
-    ).matches && window.innerWidth > 700;
-
-    if (!canHover) {
-      gsap.set(contents, {
-        clearProps: "transform,opacity",
-      });
-      return;
-    }
-
     const isReducedMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
     ).matches;
@@ -93,32 +81,19 @@ export function WorkSection() {
     return () => gsap.killTweensOf(contents);
   }, [activeProject]);
 
-  const handleProjectPointerMove = (
-    event: ReactPointerEvent<HTMLDivElement>,
+  const handleProjectPointerEnter = (
+    event: ReactPointerEvent<HTMLLIElement>,
+    index: number,
   ) => {
     if (
-      !window.matchMedia("(hover: hover) and (pointer: fine)").matches ||
+      (event.pointerType !== "mouse" && event.pointerType !== "pen") ||
       window.innerWidth <= 700
     ) {
       return;
     }
 
-    const interactionArea = projectInteractionRef.current;
-
-    if (!interactionArea) {
-      return;
-    }
-
-    const { left, width } = interactionArea.getBoundingClientRect();
-    const zoneWidth = width / selectedProjects.length;
-    const zoneIndex = Math.floor((event.clientX - left) / zoneWidth);
-    const nextProject = Math.max(
-      0,
-      Math.min(selectedProjects.length - 1, zoneIndex),
-    );
-
     setActiveProject((currentProject) =>
-      currentProject === nextProject ? currentProject : nextProject,
+      currentProject === index ? currentProject : index,
     );
   };
 
@@ -153,9 +128,7 @@ export function WorkSection() {
         </div>
         <div className="mx-auto w-full max-w-5xl">
           <div
-            ref={projectInteractionRef}
             className="relative"
-            onPointerMove={handleProjectPointerMove}
             onPointerLeave={() => setActiveProject(null)}
           >
             <div className="overflow-x-auto">
@@ -163,7 +136,6 @@ export function WorkSection() {
                 className="m-0 grid min-w-full list-none grid-cols-3 p-0 max-[900px]:min-w-[48rem] max-[700px]:min-w-0 max-[700px]:grid-cols-1"
               >
               {selectedProjects.map((project, index) => {
-                const projectHref = project.liveUrl ?? project.href;
                 const content = (
                   <article className="relative h-72 p-8 max-[700px]:px-6">
                     <div
@@ -172,14 +144,9 @@ export function WorkSection() {
                       }}
                       className="relative h-full origin-left will-change-transform"
                     >
-                      <div className="flex items-baseline justify-between gap-4">
-                        <h3 className="m-0 text-[clamp(1.5rem,3vw,2.25rem)] leading-tight tracking-[-0.04em]">
-                          {project.title}
-                        </h3>
-                        <span className="shrink-0 -translate-y-1 text-sm text-secondary">
-                          {project.year}
-                        </span>
-                      </div>
+                      <h3 className="m-0 text-[clamp(1.5rem,3vw,2.25rem)] leading-tight tracking-[-0.04em]">
+                        {project.title}
+                      </h3>
                       <span className="absolute bottom-0 left-0 text-sm text-secondary">
                         {project.role}
                       </span>
@@ -194,6 +161,9 @@ export function WorkSection() {
                     data-cursor-project=""
                     data-project-id={project.id}
                     data-project-index={index}
+                    onPointerEnter={(event) =>
+                      handleProjectPointerEnter(event, index)
+                    }
                   >
                     {index > 0 ? (
                       <span
@@ -201,13 +171,13 @@ export function WorkSection() {
                         className="absolute inset-y-8 left-0 w-px bg-border max-[700px]:inset-x-0 max-[700px]:bottom-auto max-[700px]:top-0 max-[700px]:h-px max-[700px]:w-auto"
                       />
                     ) : null}
-                    {projectHref ? (
+                    {project.liveUrl ? (
                       <a
-                        href={projectHref}
-                        aria-label={`Lihat project ${project.title}`}
+                        href={project.liveUrl}
+                        aria-label={`View project ${project.title}`}
                         className="block h-full no-underline"
-                        target={project.liveUrl ? "_blank" : undefined}
-                        rel={project.liveUrl ? "noopener noreferrer" : undefined}
+                        target="_blank"
+                        rel="noopener noreferrer"
                       >
                         {content}
                       </a>
@@ -234,7 +204,6 @@ export function WorkSection() {
         target="_blank"
         rel="noreferrer noopener"
         className="absolute bottom-16 left-1/2 -translate-x-1/2"
-        aria-label="More on GitHub"
         label="More on GitHub"
       />
     </section>

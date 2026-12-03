@@ -99,60 +99,58 @@ export function AboutSection() {
         );
     }, section);
 
-    const hasFinePointer = window.matchMedia("(pointer: fine)").matches;
+    const bindHoverScale = (
+      zone: HTMLDivElement,
+      target: HTMLDivElement,
+      hoverScale: number,
+    ) => {
+      const handleEnter = (event: PointerEvent) => {
+        if (event.pointerType !== "mouse" && event.pointerType !== "pen") {
+          return;
+        }
 
-    if (!hasFinePointer) {
-      return () => {
-        context.revert();
+        gsap.to(target, {
+          scale: hoverScale,
+          duration: 0.3,
+          ease: "power3.out",
+          overwrite: true,
+        });
       };
-    }
+      const handleLeave = (event: PointerEvent) => {
+        if (event.pointerType !== "mouse" && event.pointerType !== "pen") {
+          return;
+        }
 
-    const handleHeadingEnter = () => {
-      gsap.to(headingHover, {
-        scale: 1.025,
-        duration: 0.3,
-        ease: "power3.out",
-        overwrite: true,
-      });
-    };
-    const handleHeadingLeave = () => {
-      gsap.to(headingHover, {
-        scale: 1,
-        duration: 0.32,
-        ease: "power3.out",
-        overwrite: true,
-      });
-    };
-    const handleParagraphEnter = () => {
-      gsap.to(paragraphHover, {
-        scale: 1.035,
-        duration: 0.3,
-        ease: "power3.out",
-        overwrite: true,
-      });
-    };
-    const handleParagraphLeave = () => {
-      gsap.to(paragraphHover, {
-        scale: 1,
-        duration: 0.32,
-        ease: "power3.out",
-        overwrite: true,
-      });
+        gsap.to(target, {
+          scale: 1,
+          duration: 0.32,
+          ease: "power3.out",
+          overwrite: true,
+        });
+      };
+
+      zone.addEventListener("pointerenter", handleEnter);
+      zone.addEventListener("pointerleave", handleLeave);
+
+      return () => {
+        zone.removeEventListener("pointerenter", handleEnter);
+        zone.removeEventListener("pointerleave", handleLeave);
+      };
     };
 
     gsap.set([headingHover, paragraphHover], {
       transformOrigin: "left center",
     });
-    headingZone.addEventListener("pointerenter", handleHeadingEnter);
-    headingZone.addEventListener("pointerleave", handleHeadingLeave);
-    paragraphZone.addEventListener("pointerenter", handleParagraphEnter);
-    paragraphZone.addEventListener("pointerleave", handleParagraphLeave);
+    const unbindHeading = bindHoverScale(headingZone, headingHover, 1.025);
+    const unbindParagraph = bindHoverScale(
+      paragraphZone,
+      paragraphHover,
+      1.035,
+    );
 
     return () => {
-      headingZone.removeEventListener("pointerenter", handleHeadingEnter);
-      headingZone.removeEventListener("pointerleave", handleHeadingLeave);
-      paragraphZone.removeEventListener("pointerenter", handleParagraphEnter);
-      paragraphZone.removeEventListener("pointerleave", handleParagraphLeave);
+      unbindHeading();
+      unbindParagraph();
       gsap.killTweensOf([headingHover, paragraphHover]);
       context.revert();
     };

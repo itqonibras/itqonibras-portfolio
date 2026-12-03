@@ -244,7 +244,7 @@ export function Navbar() {
       />
       <nav
         className="relative z-1 flex min-h-18 w-full items-center justify-between px-6"
-        aria-label="Navigasi utama"
+        aria-label="Main navigation"
       >
         <NavItem href="#home" ariaLabel="Home" cursorTarget>
           {(isHovered) => <HomeIdentity isHovered={isHovered} />}

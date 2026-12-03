@@ -67,10 +67,6 @@ export function ContactSection() {
       return;
     }
 
-    if (!window.matchMedia("(pointer: fine)").matches) {
-      return;
-    }
-
     const prefersReducedMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
     ).matches;

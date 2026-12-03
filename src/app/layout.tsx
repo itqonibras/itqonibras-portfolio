@@ -23,9 +23,14 @@ const switzer = localFont({
   display: "swap",
 });
 
-const siteUrl =
-  process.env.NEXT_PUBLIC_SITE_URL?.trim() || "http://localhost:3000";
-const hasConfiguredSiteUrl = Boolean(process.env.NEXT_PUBLIC_SITE_URL?.trim());
+const vercelSiteUrl =
+  process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim() ||
+  process.env.VERCEL_URL?.trim();
+const configuredSiteUrl =
+  process.env.NEXT_PUBLIC_SITE_URL?.trim() ||
+  (vercelSiteUrl ? `https://${vercelSiteUrl}` : "");
+const siteUrl = configuredSiteUrl || "http://localhost:3000";
+const hasConfiguredSiteUrl = Boolean(configuredSiteUrl);
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -69,7 +74,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="id" className={switzer.variable}>
+    <html lang="en" className={switzer.variable}>
       <body className="bg-base font-sans text-primary">
         <IntroLoader />
         <SmoothScroll />

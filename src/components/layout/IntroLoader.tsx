@@ -173,15 +173,11 @@ export function IntroLoader() {
       overlay.style.visibility = "hidden";
     };
 
-    const runIntro = () => {
-      if (isCancelled || state === "intro") {
+    const startIntroTimeline = () => {
+      if (isCancelled || state !== "intro") {
         return;
       }
 
-      state = "intro";
-      lockScroll();
-      resetScrollPosition();
-      showOverlay();
       const { prefersReducedMotion, remainderWidth } = measureAndPrepareIntro();
 
       if (prefersReducedMotion) {
@@ -224,6 +220,25 @@ export function IntroLoader() {
           duration: INTRO_EXIT_DURATION,
           ease: "power4.inOut",
         });
+    };
+
+    const runIntro = () => {
+      if (isCancelled || state === "intro") {
+        return;
+      }
+
+      state = "intro";
+      lockScroll();
+      resetScrollPosition();
+      showOverlay();
+      gsap.set(hi, { opacity: 0 });
+      gsap.set(blocker, { display: "none", autoAlpha: 0 });
+
+      if (document.fonts?.ready) {
+        void document.fonts.ready.then(startIntroTimeline);
+      } else {
+        startIntroTimeline();
+      }
     };
 
     const evaluateViewport = () => {

@@ -19,9 +19,25 @@ export function RotatingWord({ words, className = "" }: RotatingWordProps) {
     const current = currentRef.current;
     const next = nextRef.current;
 
-    if (!slot || !current || !next || words.length < 2) {
+    if (!slot || !current || !next) {
       return;
     }
+
+    let currentIndex = 0;
+    let ticker: gsap.core.Timeline | null = null;
+    let isDisposed = false;
+
+    const setIdleState = (index: number) => {
+      const safeIndex = words.length > 0 ? index % words.length : 0;
+      const nextIndex = words.length > 1 ? (safeIndex + 1) % words.length : 0;
+
+      current.textContent = words[safeIndex] ?? "";
+      next.textContent = words[nextIndex] ?? "";
+
+      gsap.killTweensOf([current, next]);
+      gsap.set(current, { autoAlpha: 1, yPercent: 0 });
+      gsap.set(next, { autoAlpha: 0, yPercent: -115 });
+    };
 
     const measureWords = () => {
       const measurements = measureRefs.current
@@ -46,33 +62,46 @@ export function RotatingWord({ words, className = "" }: RotatingWordProps) {
     };
 
     measureWords();
+    document.fonts?.ready.then(() => {
+      if (!isDisposed) {
+        measureWords();
+      }
+    });
     window.addEventListener("resize", measureWords);
 
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      return () => window.removeEventListener("resize", measureWords);
+    setIdleState(0);
+
+    if (
+      words.length < 2 ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      return () => {
+        isDisposed = true;
+        window.removeEventListener("resize", measureWords);
+        gsap.killTweensOf([current, next]);
+      };
     }
 
-    gsap.set(current, { yPercent: 0 });
-    gsap.set(next, { yPercent: -110 });
+    const startCycle = () => {
+      if (isDisposed) {
+        return;
+      }
 
-    let currentIndex = 0;
-    const context = gsap.context(() => {
-      const ticker = gsap.timeline({
-        repeat: -1,
-        repeatDelay: 0.1,
-        onRepeat: () => {
-          currentIndex = (currentIndex + 1) % words.length;
-          current.textContent = words[currentIndex];
-          next.textContent = words[(currentIndex + 1) % words.length];
-          gsap.set(current, { yPercent: 0 });
-          gsap.set(next, { yPercent: -110 });
+      const incomingIndex = (currentIndex + 1) % words.length;
+
+      setIdleState(currentIndex);
+      ticker = gsap.timeline({
+        onComplete: () => {
+          currentIndex = incomingIndex;
+          startCycle();
         },
       });
 
       ticker
         .to({}, { duration: 2.1 })
+        .set(next, { autoAlpha: 1, yPercent: -115 })
         .to(current, {
-          yPercent: 110,
+          yPercent: 115,
           duration: 0.55,
           ease: "power3.inOut",
         })
@@ -85,11 +114,23 @@ export function RotatingWord({ words, className = "" }: RotatingWordProps) {
           },
           "<",
         );
-    }, slot);
+    };
+
+    const handleResize = () => {
+      measureWords();
+      ticker?.kill();
+      startCycle();
+    };
+
+    window.removeEventListener("resize", measureWords);
+    window.addEventListener("resize", handleResize);
+    startCycle();
 
     return () => {
-      window.removeEventListener("resize", measureWords);
-      context.revert();
+      isDisposed = true;
+      window.removeEventListener("resize", handleResize);
+      ticker?.kill();
+      gsap.killTweensOf([current, next]);
     };
   }, [words]);
 
@@ -124,7 +165,7 @@ export function RotatingWord({ words, className = "" }: RotatingWordProps) {
         </span>
         <span
           ref={nextRef}
-          className="absolute inset-x-0 top-0 block leading-[1.1]"
+          className="absolute inset-x-0 top-0 block leading-[1.1] opacity-0"
         >
           {nextWord}
         </span>
