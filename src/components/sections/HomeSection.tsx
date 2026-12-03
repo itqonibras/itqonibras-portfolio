@@ -50,51 +50,6 @@ export function HomeSection() {
         },
       );
     });
-    mm.add("(max-width: 1023px)", () => {
-      gsap.set(portrait, { y: 0, force3D: true });
-      const setPortraitY = gsap.quickSetter(portrait, "y", "px");
-      let sectionHeight = Math.max(1, section.offsetHeight);
-      let lastWidth = window.innerWidth;
-      let frameId: number | null = null;
-
-      const applyParallax = () => {
-        frameId = null;
-        const progress = Math.max(
-          0,
-          Math.min(1, window.scrollY / sectionHeight),
-        );
-        setPortraitY(progress * PORTRAIT_PARALLAX_Y);
-      };
-
-      const scheduleParallax = () => {
-        if (frameId === null) {
-          frameId = window.requestAnimationFrame(applyParallax);
-        }
-      };
-
-      const handleResize = () => {
-        if (window.innerWidth === lastWidth) {
-          return;
-        }
-
-        lastWidth = window.innerWidth;
-        sectionHeight = Math.max(1, section.offsetHeight);
-        applyParallax();
-      };
-
-      applyParallax();
-      window.addEventListener("scroll", scheduleParallax, { passive: true });
-      window.addEventListener("resize", handleResize);
-
-      return () => {
-        if (frameId !== null) {
-          window.cancelAnimationFrame(frameId);
-        }
-        window.removeEventListener("scroll", scheduleParallax);
-        window.removeEventListener("resize", handleResize);
-        gsap.set(portrait, { clearProps: "transform" });
-      };
-    });
 
     return () => {
       mm.revert();
@@ -106,7 +61,7 @@ export function HomeSection() {
       ref={sectionRef}
       id="home"
       data-navbar-bg="#c8bfb4"
-      className="relative flex h-svh min-h-svh flex-col items-start justify-end overflow-hidden bg-hero px-5 pb-8 pt-20 text-left text-primary sm:px-6 lg:h-auto lg:min-h-screen lg:flex-row lg:items-end lg:justify-center lg:pb-0 lg:pt-28"
+      className="sticky top-0 z-0 flex h-svh min-h-svh flex-col items-start justify-end overflow-hidden bg-hero px-5 pb-8 pt-20 text-left text-primary sm:px-6 lg:relative lg:z-auto lg:h-auto lg:min-h-screen lg:flex-row lg:items-end lg:justify-center lg:pb-0 lg:pt-28"
       aria-labelledby="home-title"
     >
       <div className="hidden lg:absolute lg:left-6 lg:top-1/2 lg:z-2 lg:flex lg:-translate-y-1/2 lg:flex-col lg:gap-1 lg:text-[18px] lg:font-medium lg:leading-tight lg:text-primary">

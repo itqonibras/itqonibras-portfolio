@@ -100,27 +100,9 @@ export function AboutSection() {
         );
     });
     mm.add("(max-width: 1023px)", () => {
-      const entrance = gsap.timeline({
-        scrollTrigger: {
-          trigger: section,
-          start: "top 85%",
-          end: "top 45%",
-          scrub: 0.4,
-        },
+      gsap.set([headingMotion, paragraphMotion], {
+        clearProps: "transform,opacity",
       });
-
-      entrance
-        .fromTo(
-          headingMotion,
-          { y: 28, opacity: 0 },
-          { y: 0, opacity: 1, duration: 0.7, ease: "none" },
-        )
-        .fromTo(
-          paragraphMotion,
-          { y: 20, opacity: 0 },
-          { y: 0, opacity: 1, duration: 0.65, ease: "none" },
-          0.15,
-        );
     });
 
     const bindHoverScale = (
@@ -185,7 +167,7 @@ export function AboutSection() {
       ref={sectionRef}
       id="about"
       data-navbar-bg="#e6ded4"
-      className="relative flex min-h-0 items-center overflow-hidden bg-base px-5 pb-10 pt-20 sm:px-6 sm:pb-12 sm:pt-24 lg:min-h-screen lg:bg-surface lg:py-16"
+      className="relative z-1 flex min-h-0 items-center overflow-hidden bg-base px-5 pb-10 pt-20 sm:px-6 sm:pb-12 sm:pt-24 lg:z-auto lg:min-h-screen lg:bg-surface lg:py-16"
       aria-labelledby="about-title"
     >
       <div className="relative w-full">

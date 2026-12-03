@@ -50,6 +50,22 @@ export function Navbar() {
       return;
     }
 
+    if (hash === "#home") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+
+    if (hash === "#contact" && window.innerWidth < 1024) {
+      window.scrollTo({
+        top: Math.max(
+          0,
+          document.documentElement.scrollHeight - window.innerHeight,
+        ),
+        behavior: "smooth",
+      });
+      return;
+    }
+
     const targetTop = target.getBoundingClientRect().top + window.scrollY;
     window.scrollTo({
       top: Math.max(0, targetTop),
@@ -346,9 +362,10 @@ export function Navbar() {
       updateActiveSection();
     };
 
-    syncBackgroundState();
+    const mm = gsap.matchMedia();
+    mm.add("(min-width: 640px)", () => {
+      syncBackgroundState();
 
-    const context = gsap.context(() => {
       ScrollTrigger.create({
         trigger: document.documentElement,
         start: "top top",
@@ -393,11 +410,31 @@ export function Navbar() {
       });
 
       ScrollTrigger.refresh();
-    }, header);
+    });
+    mm.add("(max-width: 639px)", () => {
+      const observer = new IntersectionObserver(
+        (entries) => {
+          const visible = entries
+            .filter((entry) => entry.isIntersecting)
+            .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+
+          if (!visible) {
+            return;
+          }
+
+          const id = visible.target.id;
+          setActiveSection(id === "home" ? null : id);
+        },
+        { threshold: [0.2, 0.5] },
+      );
+
+      sections.forEach((section) => observer.observe(section));
+      return () => observer.disconnect();
+    });
 
     return () => {
       header.removeEventListener("click", handleNavigationClick);
-      context.revert();
+      mm.revert();
       setBackgroundColor("transparent");
       setBackgroundOpacity(0);
     };

@@ -9,7 +9,6 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useLayoutEffect, useRef } from "react";
 
 const CONTACT_PARALLAX_Y = 560;
-const MOBILE_CONTACT_PARALLAX_Y = 260;
 
 export function ContactSection() {
   const sectionRef = useRef<HTMLElement>(null);
@@ -55,66 +54,7 @@ export function ContactSection() {
       );
     });
     mm.add("(max-width: 1023px)", () => {
-      gsap.set(content, { y: -MOBILE_CONTACT_PARALLAX_Y, force3D: true });
-      const setContentY = gsap.quickSetter(content, "y", "px");
-      let lockedViewportHeight = window.innerHeight;
-      let lastWidth = window.innerWidth;
-      let startY = 0;
-      let endY = 1;
-      let frameId: number | null = null;
-
-      const measureBounds = () => {
-        const sectionTop = section.offsetTop;
-        const sectionHeight = section.offsetHeight;
-        startY = Math.max(0, sectionTop - lockedViewportHeight);
-        // Reserve ~80px so the curtain still reaches y=0 even when the mobile address bar hides.
-        endY = Math.max(
-          startY + 1,
-          sectionTop + sectionHeight - lockedViewportHeight - 80,
-        );
-      };
-
-      const applyParallax = () => {
-        frameId = null;
-        const progress = Math.max(
-          0,
-          Math.min(1, (window.scrollY - startY) / (endY - startY)),
-        );
-        setContentY(-MOBILE_CONTACT_PARALLAX_Y * (1 - progress));
-      };
-
-      const scheduleParallax = () => {
-        if (frameId === null) {
-          frameId = window.requestAnimationFrame(applyParallax);
-        }
-      };
-
-      const handleResize = () => {
-        if (window.innerWidth === lastWidth) {
-          return;
-        }
-
-        lastWidth = window.innerWidth;
-        lockedViewportHeight = window.innerHeight;
-        measureBounds();
-        applyParallax();
-      };
-
-      measureBounds();
-      applyParallax();
-      window.addEventListener("scroll", scheduleParallax, { passive: true });
-      window.addEventListener("resize", handleResize);
-      window.addEventListener("load", measureBounds);
-
-      return () => {
-        if (frameId !== null) {
-          window.cancelAnimationFrame(frameId);
-        }
-        window.removeEventListener("scroll", scheduleParallax);
-        window.removeEventListener("resize", handleResize);
-        window.removeEventListener("load", measureBounds);
-        gsap.set(content, { clearProps: "transform" });
-      };
+      gsap.set(content, { clearProps: "transform" });
     });
 
     return () => {
@@ -179,7 +119,7 @@ export function ContactSection() {
       ref={sectionRef}
       id="contact"
       data-navbar-bg="#e6ded4"
-      className="relative flex min-h-[75svh] items-center overflow-hidden bg-surface px-5 py-20 sm:min-h-[80svh] sm:px-6 sm:py-24 lg:min-h-screen lg:pb-16 lg:pt-28"
+      className="sticky bottom-0 z-0 flex min-h-[75svh] items-center overflow-hidden bg-surface px-5 py-20 sm:min-h-[80svh] sm:px-6 sm:py-24 lg:relative lg:z-auto lg:min-h-screen lg:pb-16 lg:pt-28"
       aria-labelledby="contact-title"
     >
       <div ref={contentRef} className="relative w-full">

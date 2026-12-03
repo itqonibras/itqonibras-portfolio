@@ -105,22 +105,7 @@ export function WorkSection() {
       );
     });
     mm.add("(max-width: 1023px)", () => {
-      gsap.fromTo(
-        headingMotion,
-        { y: 28, opacity: 0 },
-        {
-          y: 0,
-          opacity: 1,
-          duration: 0.7,
-          ease: "none",
-          scrollTrigger: {
-            trigger: section,
-            start: "top 90%",
-            end: "top 50%",
-            scrub: 0.4,
-          },
-        },
-      );
+      gsap.set(headingMotion, { clearProps: "transform,opacity" });
     });
 
     return () => mm.revert();
@@ -173,7 +158,7 @@ export function WorkSection() {
       ref={sectionRef}
       id="work"
       data-navbar-bg="#f3efe8"
-      className="relative flex min-h-0 flex-col items-center justify-center bg-base px-4 pb-20 pt-12 sm:px-6 sm:pb-24 sm:pt-14 lg:min-h-screen lg:flex-row lg:pb-16 lg:pt-28"
+      className="relative z-1 flex min-h-0 flex-col items-center justify-center bg-base px-4 pb-20 pt-12 sm:px-6 sm:pb-24 sm:pt-14 lg:z-auto lg:min-h-screen lg:flex-row lg:pb-16 lg:pt-28"
       aria-labelledby="work-title"
     >
       <div
