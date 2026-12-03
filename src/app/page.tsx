@@ -9,9 +9,11 @@ export default function Page() {
     <>
       <Navbar />
       <main>
-        <HomeSection />
-        <AboutSection />
-        <WorkSection />
+        <div className="relative z-1 lg:contents">
+          <HomeSection />
+          <AboutSection />
+          <WorkSection />
+        </div>
         <ContactSection />
       </main>
     </>
