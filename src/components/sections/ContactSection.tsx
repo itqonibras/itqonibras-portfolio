@@ -9,6 +9,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useLayoutEffect, useRef } from "react";
 
 const CONTACT_PARALLAX_Y = 560;
+const MOBILE_CONTACT_PARALLAX_Y = 260;
 
 export function ContactSection() {
   const sectionRef = useRef<HTMLElement>(null);
@@ -48,6 +49,22 @@ export function ContactSection() {
             trigger: section,
             start: "top bottom",
             end: "top top",
+            scrub: true,
+          },
+        },
+      );
+    });
+    mm.add("(max-width: 1023px)", () => {
+      gsap.fromTo(
+        content,
+        { y: -MOBILE_CONTACT_PARALLAX_Y },
+        {
+          y: 0,
+          ease: "none",
+          scrollTrigger: {
+            trigger: section,
+            start: "top bottom",
+            end: "bottom bottom",
             scrub: true,
           },
         },
@@ -116,7 +133,7 @@ export function ContactSection() {
       ref={sectionRef}
       id="contact"
       data-navbar-bg="#e6ded4"
-      className="relative flex min-h-0 items-center overflow-hidden bg-surface px-5 py-24 sm:px-6 sm:py-28 lg:min-h-screen lg:pb-16 lg:pt-28"
+      className="relative flex min-h-[75dvh] items-center overflow-hidden bg-surface px-5 py-20 sm:min-h-[80dvh] sm:px-6 sm:py-24 lg:min-h-screen lg:pb-16 lg:pt-28"
       aria-labelledby="contact-title"
     >
       <div ref={contentRef} className="relative w-full">
