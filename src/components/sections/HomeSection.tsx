@@ -33,8 +33,7 @@ export function HomeSection() {
 
     gsap.registerPlugin(ScrollTrigger);
 
-    const mm = gsap.matchMedia();
-    mm.add("(min-width: 1024px)", () => {
+    const context = gsap.context(() => {
       gsap.fromTo(
         portrait,
         { y: 0 },
@@ -49,10 +48,10 @@ export function HomeSection() {
           },
         },
       );
-    });
+    }, section);
 
     return () => {
-      mm.revert();
+      context.revert();
     };
   }, []);
 

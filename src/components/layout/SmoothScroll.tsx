@@ -58,6 +58,7 @@ export function SmoothScroll() {
       if (
         isSnapping ||
         lastDirection === 0 ||
+        window.innerWidth < 1024 ||
         lenis.isStopped ||
         document.documentElement.dataset.introLoading === "true"
       ) {
@@ -156,7 +157,7 @@ export function SmoothScroll() {
         }),
       );
 
-      if (!isSnapping && instance.direction !== 0) {
+      if (!isSnapping && instance.direction !== 0 && window.innerWidth >= 1024) {
         lastDirection = instance.direction;
         scheduleSnap();
       }
