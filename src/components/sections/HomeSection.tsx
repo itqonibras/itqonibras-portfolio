@@ -33,7 +33,8 @@ export function HomeSection() {
 
     gsap.registerPlugin(ScrollTrigger);
 
-    const context = gsap.context(() => {
+    const mm = gsap.matchMedia();
+    mm.add("(min-width: 1024px)", () => {
       gsap.fromTo(
         portrait,
         { y: 0 },
@@ -48,10 +49,10 @@ export function HomeSection() {
           },
         },
       );
-    }, section);
+    });
 
     return () => {
-      context.revert();
+      mm.revert();
     };
   }, []);
 
@@ -60,45 +61,29 @@ export function HomeSection() {
       ref={sectionRef}
       id="home"
       data-navbar-bg="#c8bfb4"
-      className="relative flex min-h-screen items-end justify-center overflow-hidden bg-hero px-6 pt-28 text-primary"
+      className="relative flex h-dvh min-h-dvh flex-col items-start justify-end overflow-hidden bg-hero px-5 pb-8 pt-20 text-left text-primary sm:px-6 lg:h-auto lg:min-h-screen lg:flex-row lg:items-end lg:justify-center lg:pb-0 lg:pt-28"
       aria-labelledby="home-title"
     >
-      <div className="absolute left-6 top-1/2 z-2 flex -translate-y-1/2 flex-col gap-1 text-[18px] font-medium leading-tight text-primary">
+      <div className="hidden lg:absolute lg:left-6 lg:top-1/2 lg:z-2 lg:flex lg:-translate-y-1/2 lg:flex-col lg:gap-1 lg:text-[18px] lg:font-medium lg:leading-tight lg:text-primary">
         <span>Based in Indonesia</span>
         <span>Available for selected work</span>
       </div>
 
       <NameMarquee />
 
-      <div className="relative aspect-video h-[calc(100vh-7rem)] max-h-[calc((100vw-3rem)*9/16)]">
-        <figure
-          ref={portraitRef}
-          className="absolute bottom-0 left-1/2 z-1 m-0 w-[49%] -translate-x-1/2"
-        >
-          <Image
-            src="/images/nibras-potrait.png"
-            alt="Portrait of Nibras Itqon Ihsani"
-            width={1024}
-            height={1536}
-            sizes="49vw"
-            preload
-            fetchPriority="high"
-            className="block h-auto w-full"
-          />
-        </figure>
-
-        <div
-          className="absolute left-[72%] top-[42%] z-2 w-[28%]"
-        >
-          <div className="relative z-1 flex w-full flex-col items-start">
+      <div className="static w-full lg:relative lg:aspect-video lg:h-[calc(100vh-7rem)] lg:w-auto lg:max-h-[calc((100vw-3rem)*9/16)]">
+        <div className="relative z-4 lg:absolute lg:left-[72%] lg:top-[42%] lg:z-2 lg:w-[28%]">
+          <div className="relative z-1 flex w-full flex-row items-end justify-between gap-4 lg:flex-col lg:items-start lg:justify-start lg:gap-0">
             <h1
               id="home-title"
-              className="m-0 text-[36px] font-normal leading-tight tracking-[-0.02em]"
+              className="m-0 text-[clamp(2rem,8.5vw,3rem)] font-normal leading-[1.08] tracking-[-0.02em] text-primary lg:text-[36px] lg:leading-tight"
             >
-              Software Engineer
+              Software
+              <br className="lg:hidden" />{" "}
+              Engineer
             </h1>
 
-            <span className="-m-2 mt-5 p-2">
+            <span className="-m-2 inline-flex p-2 lg:mt-5">
               <ArrowDownRightIcon
                 size={30}
                 weight="regular"
@@ -107,6 +92,22 @@ export function HomeSection() {
             </span>
           </div>
         </div>
+
+        <figure
+          ref={portraitRef}
+          className="pointer-events-none absolute bottom-0 left-[55%] z-1 m-0 w-[145%] -translate-x-1/2 sm:left-[54%] sm:h-[84dvh] sm:w-auto lg:pointer-events-auto lg:left-1/2 lg:h-auto lg:w-[49%] lg:max-w-none"
+        >
+          <Image
+            src="/images/nibras-potrait.png"
+            alt="Portrait of Nibras Itqon Ihsani"
+            width={1024}
+            height={1536}
+            sizes="(max-width: 639px) 145vw, (max-width: 1023px) 60vh, 49vw"
+            preload
+            fetchPriority="high"
+            className="block h-auto w-full sm:h-full sm:w-auto lg:h-auto lg:w-full"
+          />
+        </figure>
       </div>
     </section>
   );

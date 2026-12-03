@@ -264,11 +264,11 @@ export function NameMarquee() {
       <div
         ref={backContainerRef}
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-6 z-0 overflow-hidden select-none"
+        className="pointer-events-none absolute inset-x-0 top-1/2 z-3 translate-y-1/2 overflow-hidden select-none lg:top-auto lg:bottom-6 lg:z-0 lg:translate-y-0"
       >
         <div
           ref={backTrackRef}
-          className="flex w-max text-primary font-sans text-[clamp(5.625rem,15vw,13.75rem)] font-medium leading-none tracking-[0.015em]"
+          className="flex w-max text-primary font-sans text-[clamp(6.5rem,28vw,13.75rem)] font-medium leading-none tracking-[0.015em] lg:text-[clamp(5.625rem,15vw,13.75rem)]"
         >
           {MARQUEE_COPIES.map((copy) => (
             <svg
@@ -298,11 +298,11 @@ export function NameMarquee() {
       </div>
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-6 z-3 overflow-hidden select-none"
+        className="pointer-events-none absolute inset-x-0 bottom-6 z-3 hidden overflow-hidden select-none lg:block"
       >
         <div
           ref={frontTrackRef}
-          className="flex w-max text-primary font-sans text-[clamp(5.625rem,15vw,13.75rem)] font-medium leading-none tracking-[0.015em]"
+          className="flex w-max text-primary font-sans text-[clamp(6.5rem,28vw,13.75rem)] font-medium leading-none tracking-[0.015em] lg:text-[clamp(5.625rem,15vw,13.75rem)]"
         >
           {MARQUEE_COPIES.map((copy) => {
             const maskId = `name-marquee-outline-mask-${copy}`;
