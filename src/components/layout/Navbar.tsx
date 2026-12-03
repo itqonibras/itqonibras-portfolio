@@ -25,7 +25,10 @@ const MOBILE_HEADER_HIDE_SCROLL_Y = 32;
 export function Navbar() {
   const headerRef = useRef<HTMLElement>(null);
   const backgroundLayerRef = useRef<HTMLDivElement>(null);
-  const mobileMenuRef = useRef<HTMLDivElement>(null);
+  const mobileOverlayRef = useRef<HTMLDivElement>(null);
+  const mobileItemRefs = useRef<Array<HTMLLIElement | null>>([]);
+  const menuTimelineRef = useRef<gsap.core.Timeline | null>(null);
+  const hasInitializedMenuRef = useRef(false);
   const [activeSection, setActiveSection] = useState<string | null>(null);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isMobileHeaderHidden, setIsMobileHeaderHidden] = useState(false);
@@ -81,16 +84,11 @@ export function Navbar() {
       return;
     }
 
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        setIsMenuOpen(false);
-      }
-    };
-    const handlePointerDown = (event: PointerEvent) => {
-      if (
-        event.target instanceof Node &&
-        !mobileMenuRef.current?.contains(event.target)
-      ) {
         setIsMenuOpen(false);
       }
     };
@@ -101,15 +99,112 @@ export function Navbar() {
     };
 
     window.addEventListener("keydown", handleKeyDown);
-    document.addEventListener("pointerdown", handlePointerDown);
     window.addEventListener("resize", handleResize);
 
     return () => {
+      document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", handleKeyDown);
-      document.removeEventListener("pointerdown", handlePointerDown);
       window.removeEventListener("resize", handleResize);
     };
   }, [isMenuOpen]);
+
+  useLayoutEffect(() => {
+    const overlay = mobileOverlayRef.current;
+
+    if (!overlay) {
+      return;
+    }
+
+    const items = mobileItemRefs.current.filter(
+      (item): item is HTMLLIElement => item !== null,
+    );
+    const prefersReducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+
+    if (!hasInitializedMenuRef.current) {
+      hasInitializedMenuRef.current = true;
+      gsap.set(overlay, {
+        yPercent: -100,
+        visibility: "hidden",
+        pointerEvents: "none",
+      });
+      gsap.set(items, { opacity: 0, y: -14 });
+      return;
+    }
+
+    menuTimelineRef.current?.kill();
+
+    if (isMenuOpen) {
+      gsap.set(overlay, { visibility: "visible", pointerEvents: "auto" });
+
+      if (prefersReducedMotion) {
+        gsap.set(overlay, { yPercent: 0 });
+        gsap.set(items, { opacity: 1, y: 0 });
+        return;
+      }
+
+      menuTimelineRef.current = gsap
+        .timeline()
+        .to(overlay, {
+          yPercent: 0,
+          duration: 0.72,
+          ease: "power4.inOut",
+        })
+        .fromTo(
+          items,
+          { opacity: 0, y: -14 },
+          {
+            opacity: 1,
+            y: 0,
+            duration: 0.34,
+            stagger: 0.05,
+            ease: "power3.out",
+          },
+          "-=0.28",
+        );
+      return;
+    }
+
+    if (prefersReducedMotion) {
+      gsap.set(overlay, {
+        yPercent: -100,
+        visibility: "hidden",
+        pointerEvents: "none",
+      });
+      gsap.set(items, { opacity: 0, y: -14 });
+      return;
+    }
+
+    menuTimelineRef.current = gsap
+      .timeline({
+        onComplete: () => {
+          gsap.set(overlay, { visibility: "hidden", pointerEvents: "none" });
+        },
+      })
+      .to(items, {
+        opacity: 0,
+        y: -10,
+        duration: 0.18,
+        stagger: { each: 0.03, from: "end" },
+        ease: "power2.in",
+      })
+      .to(
+        overlay,
+        {
+          yPercent: -100,
+          duration: 0.62,
+          ease: "power4.inOut",
+        },
+        "-=0.08",
+      );
+  }, [isMenuOpen]);
+
+  useEffect(() => {
+    return () => {
+      menuTimelineRef.current?.kill();
+    };
+  }, []);
 
   useLayoutEffect(() => {
     const header = headerRef.current;
@@ -348,65 +443,76 @@ export function Navbar() {
         </nav>
       </header>
 
-      <div ref={mobileMenuRef} className="fixed right-4 top-3 z-30 sm:hidden">
-        <button
-          type="button"
-          className="inline-flex size-13 items-center justify-center rounded-full bg-primary text-[#f3efe8] shadow-sm transition-transform duration-200 active:scale-95"
-          aria-label={isMenuOpen ? "Close navigation menu" : "Open navigation menu"}
-          aria-expanded={isMenuOpen}
-          aria-controls="mobile-nav-menu"
-          onClick={() => setIsMenuOpen((open) => !open)}
-        >
-          {isMenuOpen ? (
-            <XIcon size={22} weight="regular" aria-hidden="true" />
-          ) : (
-            <ListIcon size={22} weight="regular" aria-hidden="true" />
-          )}
-        </button>
+      <div
+        ref={mobileOverlayRef}
+        id="mobile-nav-menu"
+        aria-hidden={!isMenuOpen}
+        className="fixed inset-0 z-20 flex items-center justify-center bg-primary px-8 text-[#f3efe8] sm:hidden"
+      >
+        <nav aria-label="Mobile navigation">
+          <ul className="m-0 flex list-none flex-col items-start gap-4 p-0">
+            {mobileNavigationItems.map((item, index) => {
+              const sectionId = item.href.slice(1);
+              const isActive =
+                sectionId === "home"
+                  ? activeSection === null
+                  : activeSection === sectionId;
 
-        {isMenuOpen ? (
-          <nav
-            id="mobile-nav-menu"
-            aria-label="Mobile navigation"
-            className="absolute right-0 top-16 min-w-44 rounded-2xl bg-primary p-2 text-[#f3efe8] shadow-lg"
-          >
-            <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
-              {mobileNavigationItems.map((item) => {
-                const sectionId = item.href.slice(1);
-                const isActive =
-                  sectionId === "home"
-                    ? activeSection === null
-                    : activeSection === sectionId;
-
-                return (
-                  <li key={item.href}>
-                    <a
-                      href={item.href}
-                      onClick={(event) => {
-                        event.preventDefault();
-                        navigateToHash(item.href);
-                      }}
-                      className={`flex min-h-11 items-center justify-between rounded-xl px-3.5 font-sans text-[16px] font-medium tracking-[-0.02em] no-underline transition-colors ${
-                        isActive
-                          ? "bg-[#f3efe8]/12 text-[#f3efe8]"
-                          : "text-[#f3efe8]/75 active:bg-[#f3efe8]/10 active:text-[#f3efe8]"
-                      }`}
+              return (
+                <li
+                  key={item.href}
+                  ref={(element) => {
+                    mobileItemRefs.current[index] = element;
+                  }}
+                >
+                  <a
+                    href={item.href}
+                    tabIndex={isMenuOpen ? 0 : -1}
+                    onClick={(event) => {
+                      event.preventDefault();
+                      navigateToHash(item.href);
+                    }}
+                    className={`inline-flex min-h-12 items-center gap-4 font-sans text-[clamp(2rem,10vw,3rem)] font-normal leading-tight tracking-[-0.04em] no-underline transition-colors ${
+                      isActive
+                        ? "text-[#f3efe8]"
+                        : "text-[#f3efe8]/55 active:text-[#f3efe8]"
+                    }`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="flex w-3 items-center justify-center"
                     >
-                      <span>{item.label}</span>
                       {isActive ? (
-                        <span
-                          aria-hidden="true"
-                          className="size-1.5 rounded-full bg-[#f3efe8]"
-                        />
+                        <span className="size-2 rounded-full bg-[#f3efe8]" />
                       ) : null}
-                    </a>
-                  </li>
-                );
-              })}
-            </ul>
-          </nav>
-        ) : null}
+                    </span>
+                    <span>{item.label}</span>
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
       </div>
+
+      <button
+        type="button"
+        className={`fixed right-4 top-3 z-30 inline-flex size-13 items-center justify-center rounded-full shadow-sm transition-[background-color,color,transform] duration-300 active:scale-95 sm:hidden ${
+          isMenuOpen
+            ? "bg-[#f3efe8] text-primary"
+            : "bg-primary text-[#f3efe8]"
+        }`}
+        aria-label={isMenuOpen ? "Close navigation menu" : "Open navigation menu"}
+        aria-expanded={isMenuOpen}
+        aria-controls="mobile-nav-menu"
+        onClick={() => setIsMenuOpen((open) => !open)}
+      >
+        {isMenuOpen ? (
+          <XIcon size={22} weight="regular" aria-hidden="true" />
+        ) : (
+          <ListIcon size={22} weight="regular" aria-hidden="true" />
+        )}
+      </button>
     </>
   );
 }
