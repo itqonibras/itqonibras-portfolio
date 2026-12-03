@@ -3,16 +3,66 @@
 import { CursorCta } from "@/components/ui/CursorCta";
 import { selectedProjects } from "@/data/projects";
 import { socialLinks } from "@/data/social";
-import { ArrowSquareOutIcon } from "@phosphor-icons/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Image from "next/image";
 import {
+  useEffect,
   useLayoutEffect,
   useRef,
   useState,
   type PointerEvent as ReactPointerEvent,
 } from "react";
+
+const MOBILE_CAROUSEL_INTERVAL_MS = 2800;
+
+function MobileProjectCarousel({
+  images,
+  title,
+}: {
+  images: string[];
+  title: string;
+}) {
+  const [activeIndex, setActiveIndex] = useState(0);
+
+  useEffect(() => {
+    if (
+      images.length < 2 ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      return;
+    }
+
+    const timer = window.setInterval(() => {
+      if (window.innerWidth < 1024) {
+        setActiveIndex((current) => (current + 1) % images.length);
+      }
+    }, MOBILE_CAROUSEL_INTERVAL_MS);
+
+    return () => window.clearInterval(timer);
+  }, [images.length]);
+
+  if (images.length === 0) {
+    return null;
+  }
+
+  return (
+    <div className="relative mt-5 aspect-[16/9] w-full overflow-hidden rounded-none bg-surface lg:hidden">
+      {images.map((src, index) => (
+        <Image
+          key={src}
+          src={src}
+          alt={`${title} preview ${index + 1}`}
+          fill
+          sizes="(max-width: 1023px) calc(100vw - 3rem), 1px"
+          className={`object-cover transition-opacity duration-500 ease-in-out ${
+            index === activeIndex ? "opacity-100" : "opacity-0"
+          }`}
+        />
+      ))}
+    </div>
+  );
+}
 
 export function WorkSection() {
   const sectionRef = useRef<HTMLElement>(null);
@@ -65,8 +115,8 @@ export function WorkSection() {
           ease: "none",
           scrollTrigger: {
             trigger: section,
-            start: "top 92%",
-            end: "top 45%",
+            start: "top 90%",
+            end: "top 50%",
             scrub: 0.4,
           },
         },
@@ -123,7 +173,7 @@ export function WorkSection() {
       ref={sectionRef}
       id="work"
       data-navbar-bg="#f3efe8"
-      className="relative flex min-h-0 flex-col items-center justify-center bg-base px-5 pb-20 pt-12 sm:px-6 sm:pb-24 sm:pt-14 lg:min-h-screen lg:flex-row lg:pb-16 lg:pt-28"
+      className="relative flex min-h-0 flex-col items-center justify-center bg-base px-4 pb-20 pt-12 sm:px-6 sm:pb-24 sm:pt-14 lg:min-h-screen lg:flex-row lg:pb-16 lg:pt-28"
       aria-labelledby="work-title"
     >
       <div
@@ -132,14 +182,14 @@ export function WorkSection() {
         data-cursor-capsule-group="work-intro"
         data-cursor-label="Explore a Project"
       >
-        <div className="relative mb-10 w-full sm:mb-12 lg:-mx-6 lg:mb-16 lg:w-[calc(100%+3rem)]">
+        <div className="relative mb-8 w-full sm:mb-10 lg:-mx-6 lg:mb-16 lg:w-[calc(100%+3rem)]">
           <div
             ref={headingMotionRef}
-            className="mx-auto w-full max-w-3xl origin-center text-left sm:text-center will-change-transform"
+            className="mx-auto w-full max-w-3xl origin-center text-center will-change-transform"
           >
             <h2
               id="work-title"
-              className="m-0 max-w-[38rem] text-left text-[clamp(2rem,8vw,4.75rem)] leading-[1.02] tracking-[-0.05em] sm:mx-auto sm:text-center lg:leading-[0.98] lg:tracking-[-0.06em]"
+              className="mx-auto m-0 max-w-[38rem] text-center text-[clamp(2.25rem,6vw,4.75rem)] leading-[0.98] tracking-[-0.06em]"
             >
               Selected projects.
             </h2>
@@ -150,47 +200,29 @@ export function WorkSection() {
             className="relative"
             onPointerLeave={() => setActiveProject(null)}
           >
-            <ul className="m-0 grid list-none grid-cols-1 gap-6 p-0 sm:grid-cols-2 lg:grid-cols-3 lg:gap-0">
+            <ul className="m-0 grid min-w-full list-none grid-cols-1 p-0 lg:grid-cols-3">
               {selectedProjects.map((project, index) => {
-                const thumbnail = project.previewImages[0];
                 const content = (
-                  <article className="relative flex h-full flex-col rounded-2xl border border-border bg-surface/40 p-5 transition-colors active:bg-surface lg:block lg:h-72 lg:rounded-none lg:border-0 lg:bg-transparent lg:p-8 lg:active:bg-transparent">
+                  <article className="relative h-auto px-6 py-8 lg:h-72 lg:p-8">
                     <div
                       ref={(contentElement) => {
                         projectContentRefs.current[index] = contentElement;
                       }}
-                      className="relative flex h-full flex-col origin-left will-change-transform lg:block"
+                      className="relative h-full origin-left will-change-transform"
                     >
-                      {thumbnail ? (
-                        <div className="relative mb-4 aspect-[16/9] w-full overflow-hidden rounded-xl bg-surface lg:hidden">
-                          <Image
-                            src={thumbnail}
-                            alt={`${project.title} preview`}
-                            fill
-                            sizes="(max-width: 639px) 92vw, 46vw"
-                            className="object-cover"
-                          />
-                        </div>
-                      ) : null}
-                      <div className="flex items-start justify-between gap-3">
-                        <h3 className="m-0 text-[clamp(1.375rem,4vw,2.25rem)] leading-tight tracking-[-0.04em]">
-                          {project.title}
-                        </h3>
-                        {project.liveUrl ? (
-                          <ArrowSquareOutIcon
-                            size={20}
-                            weight="regular"
-                            aria-hidden="true"
-                            className="mt-1 shrink-0 text-secondary lg:hidden"
-                          />
-                        ) : null}
-                      </div>
-                      <p className="mt-2.5 text-sm leading-relaxed text-secondary lg:hidden">
-                        {project.shortDescription}
-                      </p>
-                      <span className="mt-4 pt-2 text-sm text-secondary lg:absolute lg:bottom-0 lg:left-0 lg:mt-0 lg:pt-0">
+                      <h3 className="m-0 text-[clamp(1.5rem,3vw,2.25rem)] leading-tight tracking-[-0.04em]">
+                        {project.title}
+                      </h3>
+                      <span className="mt-1 block text-sm text-secondary lg:absolute lg:bottom-0 lg:left-0 lg:mt-0">
                         {project.role}
                       </span>
+                      <MobileProjectCarousel
+                        images={project.previewImages}
+                        title={project.title}
+                      />
+                      <p className="m-0 mt-4 text-sm leading-relaxed text-secondary lg:hidden">
+                        {project.shortDescription}
+                      </p>
                     </div>
                   </article>
                 );
@@ -198,7 +230,7 @@ export function WorkSection() {
                 return (
                   <li
                     key={project.id}
-                    className="relative min-w-0"
+                    className="relative"
                     data-cursor-project=""
                     data-project-id={project.id}
                     data-project-index={index}
@@ -209,7 +241,7 @@ export function WorkSection() {
                     {index > 0 ? (
                       <span
                         aria-hidden="true"
-                        className="hidden lg:block lg:absolute lg:inset-y-8 lg:left-0 lg:w-px lg:bg-border"
+                        className="absolute inset-x-6 top-0 h-px bg-border lg:inset-x-auto lg:inset-y-8 lg:left-0 lg:h-auto lg:w-px"
                       />
                     ) : null}
                     {project.liveUrl ? (
@@ -239,7 +271,7 @@ export function WorkSection() {
           aria-hidden="true"
         />
       </div>
-      <div className="mt-10 flex justify-center lg:mt-0">
+      <div className="mt-6 flex justify-center lg:mt-0">
         <CursorCta
           href={socialLinks.github}
           target="_blank"
